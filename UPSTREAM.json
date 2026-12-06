@@ -1,0 +1,68 @@
+{
+  "project": "AgentDesktops",
+  "prepared_date": "2026-12-06",
+  "import_method": "Pinned source ZIP archives with materialized native backend",
+  "git_metadata_created": false,
+  "imported_file_count": 3475,
+  "upstream": [
+    {
+      "name": "ProtoInputMultiPlex",
+      "url": "https://github.com/KTheMan/ProtoInputMultiPlex",
+      "commit": "3d2e41191e8a6fce58f9b00cb16008444c548421",
+      "archive_url": "https://codeload.github.com/KTheMan/ProtoInputMultiPlex/zip/3d2e41191e8a6fce58f9b00cb16008444c548421",
+      "archive_sha256": "461c88b1eb94ebe57b433594a3246d1c5cf71b1ede4062bd1400851b8baf8738",
+      "destination": "."
+    },
+    {
+      "name": "ProtoInput",
+      "url": "https://github.com/Ilyaki/ProtoInput",
+      "commit": "dd29bf8d22349605d0e1950c1c5dc4893d72670e",
+      "archive_url": "https://codeload.github.com/Ilyaki/ProtoInput/zip/dd29bf8d22349605d0e1950c1c5dc4893d72670e",
+      "archive_sha256": "d0ec4e6a9ec8e2351f203bb317af5f3a01bec93a795b0fc461bf1bc0dbe36856",
+      "destination": "vendor/ProtoInput"
+    }
+  ],
+  "activation": "Implemented, locally compiled and exercised on owned test applications; see docs/AGENTDESKTOPS.md",
+  "verification": "Imported file hashes verified after copying",
+  "build_environment": {
+    "rust": "1.92.0-x86_64-pc-windows-gnu",
+    "llvm_mingw": "20261202-ucrt-x86_64",
+    "python": "Development 3.12.10; bundled official embedded runtime 3.14.10",
+    "windows_tested": "Windows 11 25H2 build 26200.9711"
+  },
+  "local_artifacts_sha256": {
+    ".tools/downloads/protoinput-portable.exe": "4df3f3fcb69367c774569ab8f4a450a32556bcdff5f5dac3964baf9331c3518e",
+    ".tools/downloads/llvm-mingw.zip": "89853ceeae5863c9e69b13576d0da910b586aff5b250a3a4c2951cd71b497158",
+    ".tools/downloads/VirtualDesktopAccessor.dll": "8740c572a1c000e3b87ffeb1e4c397eae9af3bd4a2abdc3bcffacab4493f8ff5",
+    "target/release/protoinputmultiplex.exe": "d87c40cdf40d0ba5274c62e039fbfcf56a526475d36007a23745827952c5dad7",
+    "bin/agentdesktops/guard64.dll": "68bfa6e5cc9ea650713fbdb72ab90f2567606b2f67d1284677c4ce68fcb3d612",
+    "bin/agentdesktops/guard32.dll": "bd36ae47c31e3b9c81bd7f1210777471080a147fffc23fd44a3b31f1dfecfe13",
+    "bin/agentdesktops/guard-host32.exe": "0f89d73cb27d580ca6d559df80d1a465f34e75dbb697a77e2488429418859c3d",
+    "bin/agentdesktops/guard-host64.exe": "447fb79206e240865f9e95e0f8a23d9fbad451bfd00405393e89dd8c11daac4f",
+    "bin/agentdesktops/import-prepare32.exe": "1f8e6a5a1a6c64c1b5fb6253f88a8f7a39ad6b01fb3814e5470c0ade07814859",
+    "bin/agentdesktops/import-prepare64.exe": "95d9f78a8bfc26727c545def3244d20d6b3682a1ac6856323e050d6582146ebb",
+    "bin/agentdesktops/initializer-probe32.a": "d8191f6edb71a13dda2d36747d6aeae544395de27dff498df62047c0e960cbbb",
+    "bin/agentdesktops/initializer-probe32.dll": "4949ca4326ecc076962fd41d07111204a6f27888ff1dd1d0ca85c85a844a1255",
+    "bin/agentdesktops/initializer-probe64.a": "696f217e5301300ee34b8a94e66302a93a5649366a39057ac954f956ee144925",
+    "bin/agentdesktops/initializer-probe64.dll": "7eb185849af469dc8be4eb40249799f5bf454e949f66db39c0e9c86137988a69",
+    "bin/agentdesktops/process-gate32.dll": "4d012e6443813ec1b321775d280b90c58c1c3a89e3c4156d7c19e88347a884bf",
+    "bin/agentdesktops/process-gate64.dll": "61c2202b0681c8fb002d29854254d7528cec1e12507c0fa486488837bd33f0a3",
+    "bin/agentdesktops/tls-probe32.exe": "992d809cd92fe0f3c9bcaca6ccc4a16decff5bbd3506b50e671e9f8a389788d4",
+    "bin/agentdesktops/tls-probe64.exe": "d3a50e6fb66e2339d47e2b56e174c89ea3b9bfc0be5f45873d4ea1a1dbea13fd",
+    "bin/agentdesktops/visibility-probe32.exe": "e56beff4e57ae5230382015167ae4e6c87ca5ac1139cdf29270ead85e9b23564",
+    "bin/agentdesktops/visibility-probe64.exe": "1dcb08c9d918f73870e1053f5276b7681236818202a5bce93f1d675a6bc8d972",
+    ".tools/downloads/python-3.14.10-embed-amd64.zip": "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159",
+    ".tools/downloads/detours-v4.0.1.zip": "5ab84eb08fb9befeb16ffd04ca283731b1e0e1e53b1947ce7868d4b9654e43fc"
+  },
+  "virtual_desktop_accessor": {
+    "commit": "ceb648849dcc5760a7f4ed223308ffe3de0b51c6",
+    "license": "agentdesktops/vendor/VirtualDesktopAccessor-LICENSE.txt"
+  },
+  "process_protection": {
+    "minhook": "v1.3.4",
+    "minhook_archive_sha256": "172708123daa0c98d20d3a980b16a50be14af243dc95dee6f79c24193ad010e4",
+    "detours": "v4.0.1",
+    "detours_archive_sha256": "5ab84eb08fb9befeb16ffd04ca283731b1e0e1e53b1947ce7868d4b9654e43fc",
+    "detours_local_patches": "vendor/Detours-4.0.1/AGENTDESKTOPS-PATCHES.md"
+  }
+}

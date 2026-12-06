@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><title>AgentDesktops browser test</title>
+<style>body{font-family:Arial,sans-serif;background:#f4f6fb;padding:28px;color:#18233b}input,button{font:20px Arial;padding:12px;margin:12px 0}input{display:block;width:360px}button{background:#246be6;color:white;border:0;border-radius:6px}#drag{width:120px;height:80px;background:#d6e5ff;touch-action:none;position:absolute;left:40px;top:270px;padding:12px;box-sizing:border-box}</style>
+<h1>Collaudo del browser</h1><label for="editor">Testo dell’agente</label><input id="editor" autocomplete="off">
+<button id="button">Conferma</button><output id="count">0</output><div id="drag">Trascina</div>
+<script>
+window.agentEvents=[];for(const type of ['pointerdown','mousedown','mouseup','click','keydown','input'])document.addEventListener(type,event=>window.agentEvents.push({type,x:event.clientX,y:event.clientY,key:event.key,target:event.target.id}),true);
+document.querySelector('#button').onclick=()=>document.querySelector('#count').textContent=String(Number(document.querySelector('#count').textContent)+1);
+const drag=document.querySelector('#drag');let start;
+drag.onpointerdown=e=>{start=[e.clientX-parseInt(drag.style.left||40),e.clientY-parseInt(drag.style.top||270)];drag.setPointerCapture(e.pointerId)};
+drag.onpointermove=e=>{if(start){drag.style.left=(e.clientX-start[0])+'px';drag.style.top=(e.clientY-start[1])+'px'}};
+drag.onpointerup=()=>start=null;
+</script></html>

@@ -1,0 +1,42 @@
+# Runtime locale AgentDesktops 0.2
+
+Questa versione è destinata al PC Windows 11 25H2 build 26200.9711 qualificato. Il percorso GUI è AgentDesktops tramite skill e MCP/client autenticato; non sostituisce i binari interni di Computer Use. Non modifica modelli, permessi, fiducia degli hook o altre integrazioni.
+
+## Installazione e operazioni
+
+L'archivio portabile include Python 3.14.10 ufficiale e il launcher senza console. Il suo SHA256 viene confrontato durante la build con il valore pubblicato da python.org. Il manifest verifica l'integrità dei file; non costituisce una firma di un editore esterno.
+
+Da una cartella estratta:
+
+```powershell
+.\AgentDesktops.exe --manage verify
+.\AgentDesktops.exe --manage install --start
+```
+
+L'installazione per utente usa `%LOCALAPPDATA%/AgentDesktops`, senza amministratore. Il launcher stabile sceglie la versione tramite `active.json`. I componenti e Python risiedono sotto `versions`; stato, profili browser, chiavi e backup sotto `state`. Un collegamento in Esecuzione automatica avvia il servizio nascosto all'accesso. Il broker parte anche al primo comando MCP. Nessuna finestra di gestione viene aperta sul desktop personale.
+
+Per aggiornare, eseguire il comando install dall'archivio della nuova versione. I file vengono verificati e preparati prima dell'attivazione. Attività ancora aperte o in pausa bloccano l'attivazione: rilasciarle conservando i documenti. Le versioni precedenti restano disponibili. Le modifiche ai file di registrazione vengono registrate in una transazione recuperabile; eventuali modifiche contemporanee dell'utente vengono preservate e segnalate.
+
+```powershell
+& "$env:LOCALAPPDATA/AgentDesktops/AgentDesktops.exe" --manage rollback --start
+```
+
+Il rollback ripristina la versione precedente mantenendo lo stato. Per disinstallare usare `Uninstall.ps1` della distribuzione: deregistra esclusivamente il server e la skill di AgentDesktops, ripristina quanto esisteva prima dell'installazione, ferma il servizio e rimuove i soli componenti eseguibili. Documenti, profili e backup rimangono in `state`. Se la registrazione o la skill sono state modificate dall'utente, la rimozione si interrompe senza sovrascriverle.
+
+Le applicazioni rilasciate restano aperte anche durante la rimozione. I moduli ancora caricati vengono eliminati automaticamente alla loro chiusura da una pulizia nascosta e limitata agli hash del manifest. File modificati o sconosciuti vengono preservati. La pulizia si annulla se il programma viene reinstallato. Installazione, avvio e rimozione condividono un blocco di manutenzione; una vecchia frontend usa sempre il launcher della versione attiva.
+
+## Limiti di recupero e compatibilità
+
+Ogni processo applicativo e figlio viene trattenuto da Windows al suo evento di creazione finché la protezione è armata. Il supervisore vive separatamente dal broker: durante un suo riavvio le nuove finestre rimangono nascoste finché possono essere assegnate. Il lavoro viene recuperato in pausa; osservare e riprendere esplicitamente.
+
+Una protezione precaricata prima di TLS/DllMain mantiene sospeso ogni nuovo figlio fino alla conferma del supervisore. Se il supervisore muore, il figlio ancora inutilizzato viene negato e l'app principale rimane aperta; la ripresa è esplicita. I ticket falliti non vengono riutilizzati, così una conferma tardiva non può autorizzare un altro processo. Dopo 32 errori di creazione nello stesso processo occorre salvare e riavviare quell'app.
+
+Se il motore nativo viene ucciso dopo l'aggancio, lo stato non confermato viene messo in quarantena. L'app rimane aperta ed è catturabile in sola lettura. Salvare i documenti, rilasciare il lavoro e riavviare l'app interessata: il programma non cancella marcatori di sicurezza e non chiude documenti automaticamente.
+
+Sono qualificati fixture Win32 x64/x86 e Brave. App elevate/protette, finestre speciali, processi condivisi, UWP e applicazioni che delegano a istanze personali richiedono un adattatore e prove dedicate: non vengono considerate supportate per deduzione. I desktop nativi condividono la sessione e l'audio di Windows; non sono un confine di sicurezza contro codice ostile né garantiscono audio separato.
+
+Gli avvisi ripetuti rilevati durante il collaudo provenivano dal campo EDIT di prova senza scorrimento orizzontale: rifiutava i caratteri oltre la larghezza visibile. Il fixture corretto accetta testi lunghi e il collaudo verifica ogni aggiornamento prima di continuare. Non viene modificato il volume del sistema. Le intercettazioni locali MessageBeep/Beep coprono quelle API esplicite; non equivalgono a isolare tutti i suoni di Windows.
+
+## Riproduzione delle verifiche
+
+La build usa toolchain locali fissate, archivi sorgente senza Git e Python verificato. `release-manifest.json`, `UPSTREAM.json`, `SOURCE_FILES.sha256.json` e `corresponding-source.zip` conservano provenienza e hash. Le ricevute personali dei test rimangono fuori dalla distribuzione, in `data/agentdesktops/acceptance` nel progetto di sviluppo.

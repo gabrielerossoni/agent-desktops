@@ -1,0 +1,8 @@
+https://codeload\.github\.com/KTheMan/ProtoInputMultiPlex/zip/3d2e41191e8a6fce58f9b00cb16008444c548421
+https://codeload\.github\.com/Ilyaki/ProtoInput/zip/dd29bf8d22349605d0e1950c1c5dc4893d72670e
+# Public upstream regression-fixture directory names, verified in source.
+runtime/acceptance-graph-app-cursor-follow-checkbox-20261015-043343
+runtime/acceptance-graph-keyboard-delivery-20261015-090348
+runtime/producer-keyboard-delivery-20261015-090154/verification\.json
+runtime/acceptance-graph-keyboard-delivery-20261015-085740
+runtime/producer-keyboard-delivery-20261015-085346/verification\.json
