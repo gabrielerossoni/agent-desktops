@@ -14,7 +14,8 @@ class CleanupTests(unittest.TestCase):
         script=Path(__file__).resolve().parents[2]/'scripts/CleanupRuntime.ps1'
         native.signature(native.KERNEL,'CreateFileW',W.HANDLE,W.LPCWSTR,W.DWORD,W.DWORD,C.c_void_p,W.DWORD,W.DWORD,W.HANDLE)
         with tempfile.TemporaryDirectory() as folder:
-            root=Path(folder);state=root/'state';state.mkdir();(state/'maintenance.lock').write_bytes(b'0')
+            # Match the installer's canonical roots, including Windows 8.3 TEMP aliases.
+            root=Path(folder).resolve();state=root/'state';state.mkdir();(state/'maintenance.lock').write_bytes(b'0')
             runtime=root/'versions/test';runtime.mkdir(parents=True)
             owned=runtime/'owned.dll';owned.write_bytes(b'own runtime')
             unknown=runtime/'user-document.txt';unknown.write_text('preserve')

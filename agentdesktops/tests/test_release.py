@@ -53,7 +53,7 @@ class ReleaseTests(unittest.TestCase):
             skill=home/'.agents/skills/agent-desktops/SKILL.md';skill.parent.mkdir(parents=True);skill.write_text('Previous local skill')
             one,two=fixture(base,'0.2.0-test1'),fixture(base,'0.2.0-test2')
             activate(one,root,home)
-            self.assertIn(root.as_posix(),skill.read_text())
+            self.assertIn(root.resolve().as_posix(),skill.read_text())
             self.assertNotIn('__AGENTDESKTOPS_HOME__',skill.read_text())
             config.write_text(config.read_text().replace('existing-model','user-updated-model'))
             activate(two,root,home)
