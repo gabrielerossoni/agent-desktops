@@ -1,0 +1,42 @@
+{
+  "name": "agent-desktops",
+  "version": "0.3.0",
+  "description": "Native Win+Tab desktops for background agent work, using the existing AgentDesktops runtime.",
+  "author": {
+    "name": "gabrielerossoni",
+    "url": "https://github.com/gabrielerossoni"
+  },
+  "homepage": "https://github.com/gabrielerossoni/agent-desktops",
+  "repository": "https://github.com/gabrielerossoni/agent-desktops",
+  "license": "MIT",
+  "keywords": [
+    "windows",
+    "virtual-desktop",
+    "background",
+    "computer-use",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "AgentDesktops",
+    "shortDescription": "App in background, il tuo desktop resta libero",
+    "longDescription": "Ogni attività lavora in un desktop Win+Tab dedicato, con mouse e tastiera virtuali. Puoi continuare a usare il PC o visitare il desktop per osservare. Usa il runtime AgentDesktops già installato e la sua policy locale; non sostituisce il runtime proprietario di Computer Use.",
+    "developerName": "gabrielerossoni",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/gabrielerossoni/agent-desktops",
+    "brandColor": "#168BFF",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png",
+    "defaultPrompt": [
+      "Apri Brave su un desktop dedicato e lavora in background.",
+      "Usa un desktop separato per questa attività.",
+      "Mostrami lo stato dei miei desktop senza interrompere i lavori."
+    ],
+    "screenshots": []
+  }
+}

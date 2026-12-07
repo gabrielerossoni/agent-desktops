@@ -1,0 +1,5 @@
+interface:
+  display_name: "AgentDesktops"
+  short_description: "App in background su desktop Win+Tab dedicati"
+  brand_color: "#168BFF"
+  default_prompt: "Usa $background-desktop per svolgere questa attività in un desktop dedicato, senza interrompere il mio."

@@ -27,6 +27,10 @@ Win+Tab desktops share the Windows user, filesystem, session and audio. They are
 
 See [runtime parity gaps](docs/RUNTIME_GAPS.md), [behavior and verification notes](docs/AGENTDESKTOPS.md) and [the original project specification](PROGETTO.md).
 
+## Codex plugin
+
+The optional local [Codex plugin](codex-plugin/README.md) adds an AgentDesktops card, blue icon and Italian starter prompts. It reuses the installed runtime and existing MCP registration; it does not add another broker or hooks.
+
 ## Source checkout
 
 Cloning this repository does not install or activate the service. Python 3.12+ and Node 22+ run the deterministic contracts:

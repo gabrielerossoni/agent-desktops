@@ -1,0 +1,20 @@
+{
+  "name": "agent-desktops-local",
+  "interface": {
+    "displayName": "AgentDesktops · Plugin locale"
+  },
+  "plugins": [
+    {
+      "name": "agent-desktops",
+      "source": {
+        "source": "local",
+        "path": "./plugins/agent-desktops"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
