@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/mux-core", "crates/mux-windows", "crates/protoinputmultiplex", "crates/cursor-snapshot-protocol", "crates/cursor-observer", "crates/mux-sdk-client"]
+members = ["crates/mux-core", "crates/mux-windows", "crates/protoinputmultiplex", "crates/cursor-snapshot-protocol", "crates/cursor-observer", "crates/mux-sdk-client", "crates/agentdesktops-uia"]
 resolver = "2"
 
 [workspace.package]

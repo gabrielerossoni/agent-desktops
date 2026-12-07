@@ -128,7 +128,7 @@ export async function connect(context, options={}) {
         const result=queue.then(run,run);queue=result.catch(()=>{});return result;
       }
       const job={get activity(){return record?.activity||activity;}};
-      for(const operation of ['launch','observe','click','move','type','key','scroll','drag','pause','resume','release'])
+      for(const operation of ['launch','observe','click','move','type','key','scroll','drag','set_value','secondary_action','pause','resume','release'])
         job[operation]=args=>perform(operation,args);
       return job;
     },

@@ -17,6 +17,7 @@ __pycache__/
 /.agentdesktops-exchange/
 **/browser-profiles/
 **/config-backups/
+**/.agentdesktops-profile.json
 .env
 .env.*
 !.env.example
@@ -50,6 +51,7 @@ node_modules/
 !/docs/BUILD.md
 !/docs/RUNTIME_GAPS.md
 !/docs/PUBLICATION.md
+!/docs/RUNTIME_API.md
 !/docs/assets/
 /docs/assets/*
 !/docs/assets/banner.png

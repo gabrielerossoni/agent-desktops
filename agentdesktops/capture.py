@@ -40,14 +40,33 @@ def capture(hwnd):
         G.SelectObject(dc,old);G.DeleteObject(bitmap);G.DeleteDC(dc);U.ReleaseDC(hwnd,source)
 
 
-def scoped_capture(job,desktops,requested=None):
+def scoped_capture(job,desktops,requested=None,backend='auto',generation=None):
+    if backend not in ('auto','printwindow','wgc'):raise ValueError('Unknown scoped capture backend')
     hwnd=int(requested) if requested is not None else job.selected
+    pid=job.require_target(desktops,hwnd)
+    from .accessibility import worker_path
+    choices=['printwindow','wgc'] if backend=='auto' else [backend]
+    fallback=None;errors=[]
+    for choice in choices:
+        try:
+            process=subprocess.run([str(worker_path())],input=json.dumps({'operation':'capture' if choice=='wgc' else 'capture_printwindow',
+                'hwnd':hwnd,'pid':pid,'creation':job.processes[pid],'generation':generation}).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                timeout=8,creationflags=subprocess.CREATE_NO_WINDOW)
+            if process.returncode or process.stdout[:8]!=b'\x89PNG\r\n\x1a\n':raise RuntimeError('The selected capture backend did not provide a PNG')
+            if len(process.stdout)>32_000_000:raise RuntimeError('Capture exceeded its size budget')
+            try:quality=json.loads(process.stderr.decode('utf-8'))
+            except (ValueError,UnicodeError):quality={}
+            current=(process.stdout,{'backend':choice,'quality':{'uniform':bool(quality.get('uniform',False)),
+                'note':'Uniform pixels may be normal; inspect before retrying input.'}})
+            if backend=='auto' and choice=='printwindow' and quality.get('uniform'):
+                fallback=current;continue
+            fallback=current;break
+        except (OSError,RuntimeError,subprocess.TimeoutExpired) as error:errors.append(str(error))
+    if fallback is None:
+        raise RuntimeError('Scoped capture unavailable; no global screen fallback was attempted. '+('; '.join(errors))[:300])
     job.require_target(desktops,hwnd)
-    process=subprocess.run([sys.executable,'-m','agentdesktops.capture',str(hwnd)],cwd=str(__import__('pathlib').Path(__file__).resolve().parent.parent),
-        stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=8,creationflags=subprocess.CREATE_NO_WINDOW)
-    job.require_target(desktops,hwnd)
-    if process.returncode:raise RuntimeError('Read-only capture failed; the preserved app may be inspected manually on its desktop')
-    return {'content':[{'type':'image','mimeType':'image/png','data':base64.b64encode(process.stdout).decode()}]}
+    png,metadata=fallback
+    return {**metadata,'content':[{'type':'image','mimeType':'image/png','data':base64.b64encode(png).decode()}]}
 
 
 if __name__=='__main__':sys.stdout.buffer.write(capture(int(sys.argv[1])))

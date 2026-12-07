@@ -1,32 +1,34 @@
-# Replacing the original Windows Computer Use runtime
+# Runtime integration and remaining qualification
 
-Assessment: 2026-12-06. AgentDesktops is an alternative MCP/client workflow for tested applications, not a transparent replacement for OpenAI's internal runtime. The installed skill selects our route; it does not redirect arbitrary `@oai/sky` calls.
+Assessment: 2026-12-07. Version 0.3 implements a separate MCP workflow, a window client and a public OpenAI ComputerDriver. It does not redirect Codex's internal `@oai/sky` calls.
 
-## Evidence and scope
+## Implemented and exercised
 
-The installed Computer Use plugin's documented `Window2ComputerUseClient` exposes app/window discovery, accessibility trees and element indexes, value replacement, secondary accessibility actions, screenshot IDs and bounded screenshots for related transient UI. Its guidance uses SendInput/UI Automation/Windows.Graphics.Capture and foreground activation. These are local documentation contracts, not claims that every app works.
-
-The public [Computer Use guide](https://learn.chatgpt.com/docs/computer-use) says Windows operates on the active desktop and distinguishes app approvals from filesystem/shell permissions. The [integration recipes](https://developers.openai.com/api/docs/guides/tools-computer-use-integration#use-your-own-ui-tools) support using one's own UI tools. The [SDK driver guide](https://developers.openai.com/api/docs/guides/tools-computer-use-sdk-drivers) concerns API applications; it does not establish a supported driver replacement hook inside the Codex desktop app. No such hook was found in the inspected installed documentation/public sources. This is a scoped finding, not proof that no private integration exists.
-
-## Work still required
-
-| Priority | Gap in the AgentDesktops facade | Acceptance evidence needed |
+| Area | Implementation | Evidence and limits |
 |---|---|---|
-| P0 | A documented integration adapter for the native desktop runtime | Supported extension point or upstream agreement; no binary patching, permission bypass or silent substitution. Custom API-driver support is a separate integration. |
-| P0 | App policy and sensitive-action enforcement at the broker boundary | Respect denied apps and administrative constraints; explicit policy decisions and audit records. Current ownership leases authenticate a job, not the native app-approval system. Preserve existing native permissions. |
-| P1 | Accessibility tree, indexed elements, `set_value`, secondary actions | Fresh UIA snapshots and safe element invocation inside owned processes/desktops, including stale-element rejection. Underlying upstream features are not equivalent to exposing/qualifying them in this MCP facade. |
-| P1 | Complete capture of menus, tooltips, dialogs and GPU-rendered content | Correct window-relative origins/z-order/DPI and image IDs; detect blank/frozen images. PrintWindow remains app-dependent. Chromium rendering flags fix the reproduced background-rendering case, not every capture failure. |
-| P1 | Observation-bound action targets and input parity | Reject stale screenshot/index references; qualify multi-click, scroll origin, held keys, IME/Unicode, shortcuts and cross-window drag behavior. Job leases and PID creation tokens do not establish freshness of a visual frame. |
-| P1 | App discovery/launch parity and broader compatibility | Packaged apps, single-instance launchers, child dialogs, Office/PDF/editors, multiple monitors and mixed DPI, lock/sleep/resume and Windows build changes. Preserve personal instances; fail closed on unsupported targets. |
-| P1 | Sustained concurrency and failure recovery | Hours-long runs, orphan-supervisor/resource cleanup, crash during launch/capture/input, repeated updates and manual observation during typing/dragging. Existing two-minute runs do not establish long-duration reliability. |
-| P2 | Distribution and clean-machine reproducibility | Automated pinned native dependency bootstrap, signed executables/update provenance, clean-machine install/update/rollback and support diagnostics with no sensitive payloads. Hosted unit CI cannot prove live desktop behavior. |
+| Accessibility | Isolated native UIA3 worker; bounded Control View tree, indexed elements, document/selection text, SetValue and Invoke/Toggle/Select/Expand/Collapse/Scroll patterns | Win32 edit and owned dialog, plus a real Brave page through the authenticated chat client. Password nodes are redacted and cannot be invoked. Providers can still omit or hang on controls. |
+| Observation references | Short-lived frame IDs bound to HWND, process creation, window generation and client geometry; cache invalidated after changes | Tests reject stale/recycled targets. Workers recheck identity. These references cannot guarantee unchanged application contents after capture. |
+| Capture | Scoped PrintWindow, WGC fallback and explicit WGC; client origins, DPI, z-order, hashes, uniform-image diagnostics and ownership-related windows | Inactive Win32 and Brave content, plus two separate dialog frames. No global screen fallback. Menus/tooltips represented as excluded toolwindows, minimized surfaces, protected video and some GPU providers remain unqualified. An unchanged hash is not proof of a frozen app. |
+| Input | Virtual pointer/keyboard, held modifiers, multi-click, bounded drag paths, both scroll axes and key aliases | Native two-job fixture and actual Brave typing/clicking. No global SendInput. IME composition, cross-process drag/drop and every application shortcut are not generally qualified. |
+| Application policy | Exact executable hash grants, explicit denies, GUI checks, non-elevated same-session targets, private browser profiles and refusal of existing non-browser instances | Enforced before launch/input; read-only app discovery. MCP cannot grant access. This local policy does not inherit Codex's native approvals or recognize every sensitive transaction inside an allowed app. |
+| Session boundary | Protected/unavailable input desktop blocks launches/input and pauses observations; resume is explicit | Deterministic contract tests. Real lock/sleep/resume and mixed-monitor hardware qualification remain separate. No unlocking or administrator prompt bypass. |
+| Integration | Authenticated chat client, window-shaped facade, public structural ComputerDriver | Real browser actions through all three routes; OpenAI SDK 7.33.0 contract including safety decline and cancellation. The SDK test makes no API/model call. |
+| Distribution | Pinned dependency downloads, integrity receipts, manifest verification, corresponding source, transactional SDK wrappers and rollback | Bootstrap and local release tests; unsigned binaries. CI builds the new worker separately from GUI qualification. |
 
-## Already demonstrated locally
+Native Win+Tab assignment, descriptive names, background launch guards, virtual input, per-job leases, pause/resume, blue indicator, quarantine/recovery and delayed collection of owned empty desktops remain in place. Releasing a job preserves applications; a nonempty desktop is retained until its windows close.
 
-Native Win+Tab assignment and work titles; background launch/capture/input in Win32 fixtures and Brave; per-job virtual input, leases and chat reconnection; pre-loader child protection and generation-specific process identities; held-input worker-failure quarantine; supervisor recovery; native blue indicator and pause/resume; released-app preservation and delayed empty-desktop collection; portable install/update/uninstall. Regressions covered ordinary Brave launches (not just special test flags) and binary screenshot saving beyond Windows command-line limits.
+## External integration boundary
 
-These are bounded local results on Windows 11 25H2 build 26200.9711. Visual inspection is distinct from delivery acknowledgement. Qualify each app/workflow before calling it supported.
+The installed original Computer Use package declares a proprietary license. Its documented window contract informed an independent adapter; its implementation and app archive are not redistributed or patched.
 
-## Boundaries that remain intentional
+The public [custom-driver guide](https://developers.openai.com/api/docs/guides/tools-computer-use-sdk-drivers) supports API applications. The [own-UI-tools integration](https://developers.openai.com/api/docs/guides/tools-computer-use-integration#use-your-own-ui-tools) supports a separate tool loop. Neither establishes a supported native Codex desktop replacement hook. The [Computer Use guide](https://learn.chatgpt.com/docs/computer-use) also distinguishes application approvals from shell/filesystem permissions.
 
-Win+Tab desktops share a Windows session, audio, user account and filesystem. They are not a VM or security sandbox. UAC/secure desktop and administrative approval bypass are not implementation goals: the original feature also does not authenticate as administrator or approve security/privacy prompts. Quarantined uncommitted native attachments require saving/restarting the affected app. Never clear safety markers to claim successful recovery.
+A read-only static analysis of the installed Codex app was partial because of resource limits and unpacked-native integrity contradictions. It established no supported hook; it cannot prove the absence of a private interface. No app files or native permissions were modified. Transparent substitution needs a documented upstream extension point or upstream cooperation.
+
+## Remaining release gates
+
+- An externally trusted code-signing identity and signing/release process. A SHA manifest verifies package consistency, not publisher identity.
+- Clean-machine and additional Windows-build qualification, including real lock/sleep, monitor/DPI transitions, packaged/single-instance apps, Office/PDF/editors, menus and long-running user workflows.
+- If exposed to third-party agents: a separately reviewed sensitive-action approval layer and stronger account/process isolation. Native Win+Tab shares user files, audio and session; ownership checks are not a security sandbox against malicious code.
+
+Passing fixture tests or building a helper does not establish universal application compatibility or a supported replacement of the proprietary runtime.

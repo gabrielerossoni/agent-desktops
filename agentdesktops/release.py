@@ -109,6 +109,9 @@ def verify(source):
     required={'AgentDesktops.exe','agentdesktops-mcp.py','python/python.exe','python/python314.dll',
               'runtime/protoinputmultiplex.exe','runtime/VirtualDesktopAccessor.dll','runtime/guards/guard64.dll',
               'agentdesktops/server.py','agentdesktops/release.py','sdk/client.mjs','skills/agent-desktops/SKILL.md'}
+    version=re.match(r'(\d+)\.(\d+)\.',manifest['version'])
+    if version and tuple(map(int,version.groups()))>=(0,3):
+        required.update({'runtime/guards/agentdesktops-uia.exe','sdk/window-client.mjs','sdk/computer-driver.mjs'})
     if not required.issubset(manifest['files']):raise RuntimeError('Incomplete release manifest')
     return manifest
 
@@ -210,10 +213,35 @@ def cleanup_plan(root):
                 path=version/source
                 for cached in (path.parent/'__pycache__').glob(path.stem+'.cpython-*.pyc'):
                     files[str(cached)]=digest(cached)
-    for relative in ('AgentDesktops.exe','active.json','sdk/client.mjs'):
+    for relative in ('AgentDesktops.exe','active.json'):
         path=root/relative
         if path.is_file():files[str(path)]=digest(path)
+    journal_path=root/'installation.json'
+    journal=json.loads(journal_path.read_text()) if journal_path.exists() else {}
+    for relative in ('sdk/client.mjs','sdk/window-client.mjs','sdk/computer-driver.mjs'):
+        path=root/relative
+        if not path.is_file():continue
+        expected=journal.get('sdk_hashes',{}).get(relative)
+        if expected and digest(path)==expected:files[str(path)]=expected
+        elif not expected and relative=='sdk/client.mjs' and path.read_text()=="export { connect } from '../versions/"+journal.get('version','')+"/sdk/client.mjs';\n":
+            files[str(path)]=digest(path)
     return {'root':str(root),'files':files}
+
+
+def stable_sdk_updates(root,destination,version,journal):
+    updates={};before={};hashes={}
+    for name,exports in (('client.mjs','connect, saveImages'),('window-client.mjs','createWindowClient'),('computer-driver.mjs','createComputerDriver')):
+        relative='sdk/'+name;path=root/relative
+        actual=path.read_bytes() if path.exists() else None
+        expected=journal.get('sdk_hashes',{}).get(relative)
+        legacy=("export { connect } from '../versions/"+journal.get('version','')+"/sdk/client.mjs';\n").encode()
+        if actual is not None and not ((expected and hashlib.sha256(actual).hexdigest()==expected) or
+                (not expected and name=='client.mjs' and actual==legacy)):
+            raise RuntimeError('Stable SDK file was changed by the user; preserved: '+name)
+        content=("export { "+exports+" } from '../versions/"+version+"/sdk/"+name+"';\n").encode() if (destination/relative).is_file() else None
+        updates[path]=content;before[path]=actual
+        if content is not None:hashes[relative]=hashlib.sha256(content).hexdigest()
+    return updates,before,hashes
 
 
 @managed
@@ -238,6 +266,11 @@ def activate(source, root, home, start=False):
         start_index,end_index=table_region(text)
         journal={'previous_table':text[start_index:end_index],
                  'previous_skill':base64.b64encode(skill_before).decode() if skill_before is not None else None}
+    sdk_journal=journal
+    retired_journal=root/'state/installation-uninstalled.json'
+    if not journal.get('version') and retired_journal.is_file():
+        sdk_journal=json.loads(retired_journal.read_text())
+    sdk_updates,sdk_before,sdk_hashes=stable_sdk_updates(root,destination,manifest['version'],sdk_journal)
     if start:startup(root,home,True,validate_only=True)
     quiesce(root)
     previous=json.loads((root/'active.json').read_text())['version'] if (root/'active.json').exists() else None
@@ -253,12 +286,12 @@ def activate(source, root, home, start=False):
     runtime={'command':str(root/'AgentDesktops.exe'),'args':[],'stateDir':str(root/'state'),
              'exchangeDir':str(home/'Documents/Codex/.agentdesktops-exchange'/exchange_id),'cwd':str(destination)}
     journal.update(expected=expected,skill_hash=hashlib.sha256(installed_skill).hexdigest(),previous_version=previous,
-                   version=manifest['version'],home=str(home))
+                   version=manifest['version'],home=str(home),sdk_hashes=sdk_hashes)
     commit_files(root/'state',{
         destination/'sdk/runtime.json':json.dumps(runtime,indent=2),
-        root/'sdk/client.mjs':"export { connect } from '../versions/"+manifest['version']+"/sdk/client.mjs';\n",
+        **sdk_updates,
         config:updated,skill:installed_skill,journal_path:json.dumps(journal,indent=2),
-        root/'active.json':json.dumps({'version':manifest['version']})},expected={config:config_before,skill:skill_before})
+        root/'active.json':json.dumps({'version':manifest['version']})},expected={config:config_before,skill:skill_before,**sdk_before})
     if start:startup(root,home,True)
     return {'version':manifest['version'],'installed':str(root),'previous_version':previous,'unrelated_settings_preserved':True}
 

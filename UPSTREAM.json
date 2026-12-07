@@ -1,6 +1,6 @@
 {
   "project": "AgentDesktops",
-  "prepared_date": "2026-12-06",
+  "prepared_date": "2026-12-07",
   "import_method": "Pinned source ZIP archives with materialized native backend",
   "git_metadata_created": false,
   "imported_file_count": 3475,
@@ -52,7 +52,9 @@
     "bin/agentdesktops/visibility-probe32.exe": "e56beff4e57ae5230382015167ae4e6c87ca5ac1139cdf29270ead85e9b23564",
     "bin/agentdesktops/visibility-probe64.exe": "1dcb08c9d918f73870e1053f5276b7681236818202a5bce93f1d675a6bc8d972",
     ".tools/downloads/python-3.14.10-embed-amd64.zip": "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159",
-    ".tools/downloads/detours-v4.0.1.zip": "5ab84eb08fb9befeb16ffd04ca283731b1e0e1e53b1947ce7868d4b9654e43fc"
+    ".tools/downloads/detours-v4.0.1.zip": "5ab84eb08fb9befeb16ffd04ca283731b1e0e1e53b1947ce7868d4b9654e43fc",
+    "bin/agentdesktops/dialog-probe64.exe": "2b4972b4a2a9d67b28cc48c1312ddf2f6ff5d48b25b4cfb3a768d57dafd2c2f2",
+    "bin/agentdesktops/agentdesktops-uia.exe": "3c0763d1b86410388797eae9cabde0976a0697140a78245164f7270604d94f14"
   },
   "virtual_desktop_accessor": {
     "commit": "ceb648849dcc5760a7f4ed223308ffe3de0b51c6",

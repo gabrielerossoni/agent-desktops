@@ -12,6 +12,7 @@ import uuid
 from . import native
 from .protocol import Engine
 from .state_io import atomic
+from .observations import Observations
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -66,6 +67,7 @@ class Job:
     process_trees: list = field(default_factory=list, repr=False)
     recovery_required: bool = False
     lock: object = field(default_factory=threading.RLock, repr=False)
+    observations: object = field(default_factory=Observations, repr=False)
 
     def require_lease(self, lease):
         if lease != self.lease:
@@ -107,6 +109,17 @@ class Broker:
             self.runtime = self.root/'runtime/native'
         self.data = Path(data_dir or os.environ.get('AGENTDESKTOPS_STATE_DIR') or self.root/'data/agentdesktops')
         self.data.mkdir(parents=True, exist_ok=True)
+        from .policy import ApplicationPolicy
+        provenance=self.root/('release-manifest.json' if (self.root/'release-layout.json').exists() else 'UPSTREAM.json')
+        recorded=json.loads(provenance.read_text(encoding='utf-8')) if provenance.is_file() else {}
+        hashes=recorded.get('files',recorded.get('local_artifacts_sha256',{}))
+        fixture_dir=self.root/('runtime/guards' if (self.root/'release-layout.json').exists() else 'bin/agentdesktops')
+        fixtures={}
+        for path in [self.executable,*(fixture_dir/name for name in ('visibility-probe32.exe','visibility-probe64.exe','tls-probe32.exe','tls-probe64.exe','dialog-probe64.exe'))]:
+            expected_hash=hashes.get(path.relative_to(self.root).as_posix())
+            if isinstance(expected_hash,str) and re.fullmatch('[a-f0-9]{64}',expected_hash):fixtures[path]=expected_hash
+        self.policy=ApplicationPolicy(self.data,fixtures=fixtures)
+        self.session_status=native.session_status
         self.desktops = desktops or native.Desktops(self.accessor, allow_navigation=allow_navigation)
         self.engine_factory = engine_factory
         self.indicators = indicators
@@ -293,12 +306,8 @@ class Broker:
         if Path(executable).name.lower() in ("brave.exe", "chrome.exe", "msedge.exe"):
             # Native Win+Tab desktops cloak inactive windows. Chromium otherwise
             # suspends their renderer, leaving a valid page blank in PrintWindow.
-            for flag in ('--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding',
-                         '--no-first-run','--no-default-browser-check'):
-                if flag not in arguments:arguments=[*arguments,flag]
-            if not any(arg.startswith("--user-data-dir=") for arg in arguments):
-                profile = self.data / "browser-profiles" / job.lease
-                arguments = ["--user-data-dir=" + str(profile), "--no-first-run", "--no-default-browser-check", *arguments]
+            from .profiles import chromium_arguments
+            arguments=chromium_arguments(arguments,self.data,job.activity,job.lease)
         if "--native-controls-fixture" in arguments and Path(executable).name == self.executable.name:
             job.application_focus = "native_controls"
         log_path = self.data / (uuid.uuid4().hex + ".app.log")
@@ -380,12 +389,24 @@ class Broker:
 
     def dispatch(self, arguments):
         operation = arguments.get("operation")
+        if operation=='capabilities':
+            return {'protocol':'AgentDesktops','version':'0.3.0','background':True,'native_runtime_replacement':False,
+                    'coordinates':'physical client screenshot pixels','uia':True,'observation_ttl_seconds':60,
+                    'capture_backends':['PrintWindow','WGC'],'max_related_frames':4,
+                    'policy':'explicit executable hash grants; native Codex approvals remain separate',
+                    'unsupported':['secure desktop','UAC','elevated targets','packaged activation','foreground activation']}
+        if operation=='list_apps':
+            from .apps import discover
+            return {'apps':discover(self.policy)}
         if operation == "list":
             with self.store_lock:
                 jobs = [job.metadata(include_lease=False) for job in self.jobs.values()]
             return {"jobs": jobs, "windows": self.desktops.inspect()}
         activity = validate_activity(arguments.get("activity"))
         if operation == "launch":
+            if hasattr(self,'policy'):self.policy.authorize_launch(arguments.get('executable'),arguments.get('arguments',[]))
+            if hasattr(self,'session_status') and not self.session_status()['interactive']:
+                raise RuntimeError('Windows input desktop is unavailable or protected; unlock the session before launching')
             job = self.acquire(activity, arguments.get("label"), arguments.get("lease"))
         else:
             job = self.jobs.get(activity)
@@ -399,10 +420,20 @@ class Broker:
             if job.state == "releasing" and operation != "release":
                 raise RuntimeError("The job is completing release; inspect or retry release")
             try:
+                if operation in ('observe','resume','click','move','type','key','scroll','drag','set_value','secondary_action') and hasattr(self,'session_status'):
+                    status=self.session_status()
+                    if not status['interactive']:
+                        if job.state=='running':self._perform(job,'pause',{})
+                        job.error='Windows session is unavailable or protected. Unlock, inspect and explicitly resume.'
+                        job.observations.invalidate();self.save()
+                        if operation=='observe':
+                            return {'job':job.metadata(),'session':status,'windows':[],'accessibility':None,'screenshots':[]}
+                        raise RuntimeError(job.error)
                 return self._perform(job, operation, arguments)
             except Exception as error:
                 job.error = str(error)
-                if operation in ("click", "move", "type", "key", "scroll", "drag"):
+                if operation in ("click", "move", "type", "key", "scroll", "drag", "set_value", "secondary_action"):
+                    job.observations.invalidate()
                     job.state = "paused"
                     job.engine_selected = None
                     if job.engine is not None:
@@ -417,9 +448,11 @@ class Broker:
 
     def _perform(self, job, operation, arguments):
         if operation == "launch":
+            job.observations.invalidate()
             launched = self.launch(job, arguments.get("executable"), arguments.get("arguments", []))
             return {"job": job.metadata(), "windows": launched, "coordinates": "client screenshot pixels"}
         if operation in ("pause", "resume"):
+            job.observations.invalidate()
             if operation == "resume":
                 if job.recovery_required:
                     raise RuntimeError(job.error or 'Restart the application after an uncommitted input-worker exit')
@@ -443,6 +476,7 @@ class Broker:
             self.save()
             return {"job": job.metadata()}
         if operation == "release":
+            job.observations.invalidate()
             job.state = "releasing"
             # Failure must not make cleanup unreachable. Known apps remain on
             # their assigned desktop; guard shutdown hides unassigned windows.
@@ -471,77 +505,71 @@ class Broker:
             return {"released": job.activity, "applications": "preserved", "desktop": job.desktop,
                     "empty_desktop_removed": removed}
         if operation == "observe":
-            if job.restored:self.recover(job)
-            found = self.refresh(job)
-            response = {"job": job.metadata(), "windows": found, "coordinates": "client screenshot pixels"}
-            if found and arguments.get("capture", True):
-                if job.recovery_required:
-                    from .capture import scoped_capture
-                    response['capture'] = scoped_capture(job, self.desktops, arguments.get('window'))
-                    return response
-                engine, _ = self.select(job, arguments.get("window"))
-                response["capture"] = engine.tool("routing_capture", {"user": 0, "return_image": True})
-            return response
-        if operation not in ("click", "move", "type", "key", "scroll", "drag"):
+            from .observe import observe
+            return observe(self,job,arguments)
+        if operation not in ("click", "move", "type", "key", "scroll", "drag", "set_value", "secondary_action"):
             raise ValueError("Unknown desktop operation")
         job.require_active()
+        self.refresh(job)
+        job.require_active()
+        hwnd=int(arguments['window']) if arguments.get('window') is not None else job.selected
+        pid=job.require_target(self.desktops,hwnd)
+        if hasattr(self,'policy'):self.policy.authorize_target(pid,job.processes[pid])
+        bounds=native.client_bounds(hwnd)
+        frame=None
+        if arguments.get('observation_id') is not None:
+            frame=job.observations.require(arguments['observation_id'],hwnd,pid,job.processes[pid],bounds,generation=native.window_generation(hwnd))
+        element=None
+        if 'element_index' in arguments:
+            if frame is None:raise RuntimeError('An element action requires a fresh observation_id')
+            element=job.observations.element(frame,arguments['element_index'])
+            if element.get('is_password'):raise RuntimeError('Password elements cannot be controlled through UI Automation')
+        if operation in ('set_value','secondary_action'):
+            if element is None:raise RuntimeError('An accessibility action requires an observed element_index')
+            from .accessibility import request
+            action='set_value' if operation=='set_value' else str(arguments.get('action','')).strip().lower()
+            if action not in ('set_value','invoke','toggle','select','expand','collapse','scroll into view','scroll up','scroll down','scroll left','scroll right'):
+                raise ValueError('Unsupported accessibility action; foreground actions are unavailable')
+            value=arguments.get('value')
+            if operation=='set_value' and (not isinstance(value,str) or len(value)>16384):raise ValueError('value must be a string of at most 16384 characters')
+            job.observations.invalidate()
+            receipt=request({'operation':action,'hwnd':hwnd,'pid':pid,'creation':job.processes[pid],'generation':frame.get('generation'),'element':element,'value':value})
+            closed=bool(receipt.get('target_closed')) or not native.USER.IsWindow(hwnd)
+            if not closed:
+                try:job.require_target(self.desktops,hwnd)
+                except OSError:
+                    # Invoke may close asynchronously: the shell can unregister a
+                    # dialog before DestroyWindow finishes. Never replay the action.
+                    deadline=time.monotonic()+.5
+                    while native.USER.IsWindow(hwnd) and time.monotonic()<deadline:time.sleep(.01)
+                    if native.USER.IsWindow(hwnd):raise
+                    closed=True
+            if closed and job.selected==hwnd:job.selected=None
+            job.error=None;self.save()
+            return {'job':job.metadata(),'window':hwnd,'target_closed':closed,'input':'owned-uia','verify':'Observe to confirm the result'}
+        if element is not None:
+            if operation not in ('click','move'):raise ValueError('element_index is supported for click, move and accessibility actions')
+            rect=element.get('bounds',{})
+            arguments={**arguments,'x':round(rect.get('x',0)+rect.get('width',0)/2-bounds['x']),
+                       'y':round(rect.get('y',0)+rect.get('height',0)/2-bounds['y'])}
+        if not native.USER.IsWindowEnabled(hwnd):raise RuntimeError('This window is disabled; observe and target its owned dialog')
         engine, hwnd = self.select(job, arguments.get("window"))
         job.require_active()
         bounds = native.client_bounds(hwnd)
+        if frame is not None:job.observations.require(frame['id'],hwnd,pid,job.processes[pid],bounds,generation=native.window_generation(hwnd))
+        job.observations.invalidate()
 
         def send(action, **values):
             job.require_target(self.desktops, hwnd)
+            releasing=action in ('key','button') and values.get('pressed') is False
+            if not releasing and hasattr(self,'session_status') and not self.session_status()['interactive']:
+                raise RuntimeError('Windows input desktop became unavailable; input paused')
+            if frame is not None and native.window_generation(hwnd)!=frame.get('generation'):
+                raise RuntimeError('Window generation changed during input')
             return engine.tool("routing_input", {"action": action, "user": 0, **values})
 
-        def move(x, y):
-            x, y = validate_point(x, y, bounds)
-            return send("move_to", x=bounds["x"] + x, y=bounds["y"] + y)
-
-        if operation == "type":
-            text = arguments.get("text")
-            if not isinstance(text, str) or len(text) > 16384:
-                raise ValueError("text must be a string of at most 16384 characters")
-            send("text", text=text)
-        elif operation == "key":
-            keys = arguments.get("keys")
-            if not isinstance(keys, list) or not (1 <= len(keys) <= 8) or not all(isinstance(key, str) for key in keys):
-                raise ValueError("keys must be a list of 1–8 key names")
-            held = []
-            try:
-                for key in keys:
-                    send("key", key=key, pressed=True)
-                    held.append(key)
-            finally:
-                for key in reversed(held):
-                    send("key", key=key, pressed=False)
-        elif operation == "scroll":
-            delta = arguments.get("delta")
-            if type(delta) is not int or not -32768 <= delta <= 32767:
-                raise ValueError("delta must be a signed 16-bit wheel value")
-            send("wheel", delta=delta, axis=arguments.get("axis", "vertical"))
-        elif operation in ("click", "move"):
-            move(arguments.get("x"), arguments.get("y"))
-            if operation == "click":
-                button = arguments.get("button", "primary")
-                if button not in ("primary", "secondary", "middle"):
-                    raise ValueError("Unknown mouse button")
-                send("button", button=button, pressed=True)
-                try:
-                    time.sleep(0.02)
-                finally:
-                    send("button", button=button, pressed=False)
-        elif operation == "drag":
-            start = validate_point(arguments.get("x"), arguments.get("y"), bounds)
-            end = validate_point(arguments.get("end_x"), arguments.get("end_y"), bounds)
-            move(*start)
-            send("button", button="primary", pressed=True)
-            try:
-                for step in range(1, 21):
-                    move(round(start[0] + (end[0] - start[0]) * step / 20),
-                         round(start[1] + (end[1] - start[1]) * step / 20))
-                    time.sleep(0.015)
-            finally:
-                send("button", button="primary", pressed=False)
+        from .input_actions import perform
+        perform(operation,arguments,bounds,send)
         job.error = None
         self.save()
         return {"job": job.metadata(), "window": hwnd, "input": "virtual", "verify": "Observe the application to confirm its result"}

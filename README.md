@@ -13,13 +13,15 @@ Each activity gets a named Win+Tab desktop. You can keep using your own desktop,
 - Shows a blue activity indicator with pause/resume controls when you visit the assigned desktop.
 - Keeps apps open when a job is released; collects an owned empty desktop after its apps exit, subject to ownership and visibility checks.
 - Provides an MCP tool and an authenticated JavaScript client for Codex chats.
+- Observes owned windows through UIA3 and scoped PrintWindow/WGC capture, with fresh element/frame references.
+- Exposes a window API and a public OpenAI ComputerDriver, plus hash-pinned local application grants.
 - Packages an independent per-user runtime with manifest verification, update, rollback and uninstall support.
 
 ## Status and boundaries
 
 This is an experimental alternative computer-use workflow for qualified applications. It does **not** transparently replace Codex's internal `@oai/sky` runtime. The skill routes work through this project's MCP/client interface.
 
-Background launch, capture, input, concurrency and recovery have been exercised with controlled Win32 apps and Brave on Windows 11 25H2 build 26200.9711. Those bounded results do not establish compatibility with every app, Windows build or long-running workflow. PrintWindow capture remains application-dependent.
+Background launch, capture, input, accessibility and recovery have been exercised with controlled Win32 apps and Brave on Windows 11 25H2 build 26200.9711. These bounded results do not establish compatibility with every app or Windows build. Capture and accessibility remain provider-dependent; unsupported cases fail without global input fallback.
 
 Win+Tab desktops share the Windows user, filesystem, session and audio. They are not security sandboxes. Elevated apps and the secure desktop are outside the qualified workflow.
 
@@ -31,12 +33,14 @@ Cloning this repository does not install or activate the service. Python 3.12+ a
 
 ```powershell
 python -m unittest discover -s agentdesktops/tests -p 'test_*.py'
-node --test sdk/client.test.mjs
+node --test sdk/client.test.mjs sdk/window-client.test.mjs
 ```
 
-Native toolchains and compiled dependencies are intentionally excluded. A complete native build currently requires pinned, manually prepared local dependencies; see [BUILD.md](docs/BUILD.md). The hosted CI runs contracts and does not inject processes or operate a desktop.
+Native toolchains and compiled dependencies are intentionally excluded. A pinned private bootstrap prepares the documented inputs; see [BUILD.md](docs/BUILD.md). Hosted CI runs contracts and compiles the new UIA/capture worker; it does not inject processes or operate a desktop.
 
 For a locally built portable distribution, follow [installation and recovery](docs/RELEASE.md). The installer generates machine-specific SDK configuration and expands the skill's installation-path placeholder. Do not copy private runtime state or browser profiles into a checkout.
+
+See [RUNTIME_API.md](docs/RUNTIME_API.md) for adapters, local application grants, fresh observations and lifecycle rules.
 
 ## Provenance and licenses
 

@@ -23,6 +23,29 @@ def fixture(base,version):
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_03_requires_native_helper_and_stable_adapters_rollback_cleanly(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base=Path(temporary);new=fixture(base,'0.3.0-test');root=base/'installed';home=base/'home'
+            with self.assertRaisesRegex(RuntimeError,'Incomplete'):verify(new)
+            manifest=json.loads((new/'release-manifest.json').read_text())
+            for name in ('runtime/guards/agentdesktops-uia.exe','sdk/window-client.mjs','sdk/computer-driver.mjs'):
+                path=new/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(name.encode())
+                manifest['files'][name]=hashlib.sha256(path.read_bytes()).hexdigest()
+            (new/'release-manifest.json').write_text(json.dumps(manifest))
+            activate(new,root,home)
+            for name in ('window-client.mjs','computer-driver.mjs'):
+                self.assertIn('0.3.0-test',(root/'sdk'/name).read_text())
+            old=fixture(base,'0.2.0-old');activate(old,root,home)
+            self.assertFalse((root/'sdk/window-client.mjs').exists())
+            self.assertFalse((root/'sdk/computer-driver.mjs').exists())
+
+    def test_user_changed_stable_sdk_is_preserved(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base=Path(temporary);one=fixture(base,'0.2.0-one');two=fixture(base,'0.2.0-two');root=base/'installed';home=base/'home'
+            activate(one,root,home);path=root/'sdk/client.mjs';path.write_text('user change')
+            with self.assertRaisesRegex(RuntimeError,'SDK'):activate(two,root,home)
+            self.assertEqual(path.read_text(),'user change')
+
     def test_service_starts_after_maintenance_lock_is_released(self):
         from agentdesktops.release import management_lock
         with tempfile.TemporaryDirectory() as temporary:

@@ -11,7 +11,8 @@ from agentdesktops import native
 
 class CleanupTests(unittest.TestCase):
     def test_locked_runtime_is_deferred_and_unknown_file_preserved(self):
-        script=Path(__file__).resolve().parents[2]/'scripts/CleanupRuntime.ps1'
+        package=Path(__file__).resolve().parents[2]
+        script=package/('CleanupRuntime.ps1' if (package/'release-layout.json').exists() else 'scripts/CleanupRuntime.ps1')
         native.signature(native.KERNEL,'CreateFileW',W.HANDLE,W.LPCWSTR,W.DWORD,W.DWORD,C.c_void_p,W.DWORD,W.DWORD,W.HANDLE)
         with tempfile.TemporaryDirectory() as folder:
             # Match the installer's canonical roots, including Windows 8.3 TEMP aliases.

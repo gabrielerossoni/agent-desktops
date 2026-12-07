@@ -8,16 +8,29 @@ Use Python3.12+ and Node22+ on Windows:
 
 ```powershell
 python -m unittest discover -s agentdesktops/tests -p 'test_*.py'
-node --test sdk/client.test.mjs
+node --test sdk/client.test.mjs sdk/window-client.test.mjs
 ```
 
-These deterministic contracts do not run the live `live_*` suites or install the service. They are the checks used by GitHub CI.
+These deterministic contracts do not run the live GUI suites or install the service. CI also compiles the native UIA/capture worker with pinned Rust 1.92.0. The optional official SDK contract makes no API/model call:
+
+```powershell
+npm install --prefix .tools/api-sdk-check --ignore-scripts --no-audit --no-fund openai@7.33.0
+node scripts/verify-sdk-contract.mjs
+```
 
 ## Native prerequisites
 
 The qualified local build uses Rust1.92.0 GNU and llvm-mingw20261202 UCRT. Scripts expect project-local `CARGO_HOME=.tools/cargo`, `RUSTUP_HOME=.tools/rustup`, LLVM under `.tools/llvm`, the pinned VirtualDesktopAccessor DLL and embedded Python archive under `.tools/downloads`, and the qualified ProtoInput runtime under `.tools/upstream-runtime/runtime`. Archive/binary hashes are recorded in `UPSTREAM.json`; do not execute an unverified download. Toolchains and binaries are intentionally not committed.
 
-Source for ProtoInput, MinHook and Detours is retained with licenses. Prebuilt vendor `.dll/.lib/.a` files are excluded from Git. If rebuilding those upstream components, obtain their matching pinned source archive from `UPSTREAM.json`, verify its SHA256 and restore any required prebuilt SDK inputs locally, or use licensed SDK equivalents. Native bootstrap is currently a documented manual prerequisite; a fresh source clone is not claimed to build the complete portable distribution without it.
+Prepare pinned downloads and private tools without changing global PATH or user Rust installations:
+
+```powershell
+python -m agentdesktops.bootstrap
+```
+
+`packaging/native-dependencies.json` records exact URLs/hashes. Downloads are checked before extraction/execution. The upstream portable NSIS archive is extracted by verified 7-Zip, not installed. Existing modified native inputs are preserved and refused. `--verify-downloads` checks only archives; `--skip-rust` prepares native inputs without installing Rust. A tools directory override must remain inside this checkout. Network is needed for downloads and the initial Rust registry cache.
+
+Source for ProtoInput, MinHook and Detours is retained with licenses. Prebuilt vendor `.dll/.lib/.a` files are excluded from Git. The bootstrap prepares the pinned upstream native runtime. Rebuilding every vendor DLL from source still requires matching licensed SDK inputs and its own qualification; this is distinct from preparing the distribution's pinned inputs.
 
 After preparing those dependencies:
 
@@ -25,9 +38,13 @@ After preparing those dependencies:
 .\scripts\build-agentdesktops.ps1 -Release
 .\scripts\build-launch-guard.ps1
 .\scripts\build-process-gate.ps1
+.\scripts\build-uia.ps1
+.\scripts\build-dialog-probe.ps1
 python scripts/build_release.py
 ```
 
 The versioned `dist` archive contains Python and the native components, provenance and notices; it excludes private runtime state. Install it following [RELEASE.md](RELEASE.md). The skill source contains `__AGENTDESKTOPS_HOME__`; installation replaces it with the actual installation path. `sdk/runtime.json` is generated locally and never committed.
+
+The helper build is offline once its locked crates are cached. For the first cache fill, use the same private Cargo/Rustup environment and `cargo fetch --locked`. `build-uia.ps1 -ToolsRoot <tools> -TargetDir <target>` supports isolated qualification; `AGENTDESKTOPS_BUILD_TOOLS` selects the package compiler/Python cache without changing source paths. Packaging rejects linked files and common credential/profile/database artifacts, and verifies the embedded Python SHA. Manifests do not replace publisher signing.
 
 Live tests use controlled apps/desktops and require local GUI authorization. Do not run them automatically on a shared runner or user desktop. The normal workflow never navigates the user's current desktop. See [RUNTIME_GAPS.md](RUNTIME_GAPS.md) for what remains before general runtime parity.

@@ -70,7 +70,15 @@ signature(USER, "GetClassNameW", C.c_int, W.HWND, W.LPWSTR, C.c_int)
 signature(USER, "IsWindowVisible", W.BOOL, W.HWND)
 signature(USER, "IsWindowEnabled", W.BOOL, W.HWND)
 signature(USER, "IsWindow", W.BOOL, W.HWND)
+signature(USER, "OpenInputDesktop", W.HANDLE, W.DWORD, W.BOOL, W.DWORD)
+signature(USER, "CloseDesktop", W.BOOL, W.HANDLE)
+signature(USER, "GetUserObjectInformationW", W.BOOL, W.HANDLE, C.c_int, C.c_void_p, W.DWORD, C.POINTER(W.DWORD))
 signature(USER, "GetAncestor", W.HWND, W.HWND, W.UINT)
+signature(USER, "GetWindow", W.HWND, W.HWND, W.UINT)
+signature(USER, "GetDpiForWindow", W.UINT, W.HWND)
+signature(USER, "GetPropW", W.HANDLE, W.HWND, W.LPCWSTR)
+signature(USER, "SetPropW", W.BOOL, W.HWND, W.LPCWSTR, W.HANDLE)
+signature(USER, "IsWindow", W.BOOL, W.HWND)
 signature(USER, "GetForegroundWindow", W.HWND)
 signature(USER, "ShowWindow", W.BOOL, W.HWND, C.c_int)
 signature(USER, "GetClientRect", W.BOOL, W.HWND, C.POINTER(W.RECT))
@@ -147,11 +155,33 @@ def windows(pids, include_hidden=False):
             USER.GetWindowRect(hwnd, C.byref(rect))
             if rect.right > rect.left and rect.bottom > rect.top:
                 found.append({"hwnd": int(hwnd), "pid": pid.value, "title": title.value,
-                              "enabled": bool(USER.IsWindowEnabled(hwnd))})
+                              "enabled": bool(USER.IsWindowEnabled(hwnd)),"owner":int(USER.GetWindow(hwnd,4) or 0),
+                              "class_name":class_name.value,"dpi":int(USER.GetDpiForWindow(hwnd) or 96)})
         return True
 
     USER.EnumWindows(visit, 0)
     return found
+
+
+def session_status():
+    desktop=USER.OpenInputDesktop(0,False,1)
+    if not desktop:return {'interactive':False,'reason':'input-desktop-unavailable','error_code':C.get_last_error()}
+    try:
+        name=C.create_unicode_buffer(256);length=W.DWORD()
+        if not USER.GetUserObjectInformationW(desktop,2,name,C.sizeof(name),C.byref(length)):
+            return {'interactive':False,'reason':'input-desktop-unavailable','error_code':C.get_last_error()}
+        return {'interactive':name.value.lower()=='default','reason':None if name.value.lower()=='default' else 'protected-input-desktop'}
+    finally:USER.CloseDesktop(desktop)
+
+
+def window_generation(hwnd,create=False):
+    if not USER.IsWindow(hwnd):raise RuntimeError('The observed window no longer exists')
+    name='AgentDesktops.Observation.Generation'
+    value=USER.GetPropW(hwnd,name)
+    if not value and create:
+        value=(uuid.uuid4().int & ((1<<63)-1)) or 1
+        if not USER.SetPropW(hwnd,name,value):raise C.WinError(C.get_last_error())
+    return int(value) if value else None
 
 
 def client_bounds(hwnd):

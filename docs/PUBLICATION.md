@@ -8,4 +8,4 @@ Excluded: runtime state and authentication keys, browser profiles, configuration
 
 Before each push: inspect staged paths and diff, reject runtime/private/binary paths and oversized files, scan staged text with redacted output, run the relevant checks and verify the remote visibility and commit after pushing. Use a verified GitHub noreply commit identity. Do not commit full personal configuration, authorization material, raw tool responses or screenshots of personal apps.
 
-GitHub CI runs deterministic Windows Python/client contracts only, with read-only token permissions and pinned actions. It does not launch a live app, install the service, inject hooks, publish artifacts or certify hardware behavior. Native/live tests require an explicitly authorized local session.
+GitHub CI runs deterministic Windows Python/client contracts, the public SDK contract and a native UIA/capture worker build, with read-only token permissions and pinned actions. It does not launch a live app, install the service, inject hooks, publish artifacts or certify hardware behavior. Native/live tests require an explicitly authorized local session.

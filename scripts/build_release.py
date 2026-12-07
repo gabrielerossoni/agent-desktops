@@ -1,13 +1,78 @@
 """Build a hash-manifested portable archive from pinned, qualified components."""
 import hashlib
+import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
-PUBLIC_DOCS={'AGENTDESKTOPS.md','RELEASE.md','BUILD.md','RUNTIME_GAPS.md','PUBLICATION.md'}
+PUBLIC_DOCS={'AGENTDESKTOPS.md','RELEASE.md','BUILD.md','RUNTIME_GAPS.md','PUBLICATION.md','RUNTIME_API.md'}
+
+
+def included(path,root=ROOT):
+    path=Path(path);root=Path(root)
+    if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):return False
+    relative=path.relative_to(root)
+    for ancestor in (path,*path.parents):
+        if ancestor==root:break
+        if ancestor.is_symlink() or getattr(ancestor.stat(),'st_file_attributes',0)&1024:return False
+    private={'__pycache__','.git','node_modules','.venv','browser-profiles','config-backups','data','state','target'}
+    if any(part.lower() in private for part in relative.parts):
+        # Native target binaries are explicitly selected, never traversed.
+        return False
+    name=path.name.lower()
+    if name in ('runtime.json','.agentdesktops-profile.json') or (name.startswith('.env') and name!='.env.example'):return False
+    return not (path.suffix.lower() in {'.key','.pem','.pfx','.p12','.db','.sqlite','.sqlite3','.log','.pyc','.tmp'} or '.sqlite-' in name)
+
+
+def copy_public(source,destination):
+    for path in sorted(source.rglob('*')):
+        if included(path):
+            target=destination/path.relative_to(source);target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,target)
+
+
+def dependency_notices(destination,tools):
+    # Reuse the retained notice collector, without its upstream packaging CLI.
+    spec=importlib.util.spec_from_file_location('portable_notices',ROOT/'scripts/package-portable.py')
+    collector=importlib.util.module_from_spec(spec);spec.loader.exec_module(collector)
+    env=os.environ.copy();env['CARGO_HOME']=str(tools/'cargo');env['RUSTUP_HOME']=str(tools/'rustup')
+    metadata=json.loads(subprocess.check_output([str(tools/'cargo/bin/cargo.exe'),'metadata','--locked','--offline',
+        '--format-version','1','--filter-platform','x86_64-pc-windows-gnu'],cwd=ROOT,env=env))
+    records=[]
+    for package in metadata['packages']:
+        if package['source'] is None:continue
+        label=package['name']+'-'+package['version'];target=destination/'rust'/label
+        files=collector.copy_notices(Path(package['manifest_path']).parent,target)
+        if not files and label=='ocrs-0.12.2':files=collector.copy_ocrs_license(ROOT/'crates/protoinputmultiplex/notices/ocrs-MIT.txt',target)
+        supplement=ROOT/'packaging/licenses/rust'/label
+        if not files and supplement.is_dir():files=collector.copy_notices(supplement,target)
+        if not files:raise RuntimeError('Missing dependency license notices: '+label)
+        records.append({'name':package['name'],'version':package['version'],'source':package['source'],'license':package['license'],'notices':files})
+    collector.copy_notices(ROOT/'vendor/ProtoInput',destination/'ProtoInput')
+    sysroot=Path(subprocess.check_output([str(tools/'cargo/bin/rustc.exe'),'--print','sysroot'],env=env,text=True).strip())
+    if not collector.copy_notices(sysroot/'share/doc/rust/licenses',destination/'rust-toolchain'):raise RuntimeError('Missing Rust toolchain notices')
+    (destination/'dependencies.json').write_text(json.dumps(records,indent=2),encoding='utf-8')
+    compact_notices(destination)
+
+
+def compact_notices(destination):
+    # Keep install paths short; retain each original publisher/package path.
+    index={};flat=destination/'licenses';flat.mkdir(exist_ok=True)
+    for folder in ('rust','ProtoInput','rust-toolchain'):
+        tree=destination/folder
+        for path in sorted(tree.rglob('*')):
+            if not path.is_file():continue
+            data=path.read_bytes();output=flat/(hashlib.sha256(data).hexdigest()[:24]+'.txt')
+            if output.exists() and output.read_bytes()!=data:raise RuntimeError('Notice identity collision')
+            if not output.exists():output.write_bytes(data)
+            index[path.relative_to(destination).as_posix()]=output.relative_to(destination).as_posix();path.unlink()
+        for path in sorted(tree.rglob('*'),key=lambda p:len(p.parts),reverse=True):
+            if path.is_dir():path.rmdir()
+        tree.rmdir()
+    (destination/'notice-index.json').write_text(json.dumps(index,indent=2),encoding='utf-8')
 
 
 def archive_file(archive,path,name):
@@ -19,25 +84,26 @@ def archive_file(archive,path,name):
 
 def main():
     own=[]
-    for folder in ('agentdesktops','scripts','sdk','skills','docs','crates','vendor','bin/agentdesktops','.tools/upstream-runtime/runtime'):
-        own.extend(p for p in (ROOT/folder).rglob('*') if p.is_file() and '__pycache__' not in p.parts and '.git' not in p.parts and p.name!='runtime.json'
+    for folder in ('agentdesktops','scripts','sdk','skills','docs','crates','vendor','packaging','bin/agentdesktops','.tools/upstream-runtime/runtime'):
+        own.extend(p for p in (ROOT/folder).rglob('*') if included(p)
                    and (folder!='docs' or p.name in PUBLIC_DOCS or p==ROOT/'docs/assets/banner.png'))
     own.extend(ROOT/name for name in ('agentdesktops-mcp.py','README.md','README.upstream.md','UPSTREAM.json','SOURCE_FILES.sha256.json','Cargo.toml','Cargo.lock',
         '.tools/downloads/VirtualDesktopAccessor.dll','.tools/downloads/python-3.14.10-embed-amd64.zip','target/release/protoinputmultiplex.exe'))
     own=sorted(set(own))
     identity=hashlib.sha256(b''.join(p.relative_to(ROOT).as_posix().encode()+p.read_bytes() for p in own if p.is_file())).hexdigest()[:12]
-    version='0.2.0-'+identity
+    version='0.3.0-'+identity
     destination=ROOT/'dist'/('AgentDesktops-'+version)
     if destination.exists():raise RuntimeError('This source snapshot is already packaged; verify/use the existing artifact')
     destination.mkdir(parents=True)
-    compiler=next((ROOT/'.tools/llvm').glob('*/bin/x86_64-w64-mingw32-gcc.exe'))
+    tools=Path(os.environ.get('AGENTDESKTOPS_BUILD_TOOLS',ROOT/'.tools')).resolve()
+    compiler=next((tools/'llvm').glob('*/bin/x86_64-w64-mingw32-gcc.exe'))
     subprocess.run([str(compiler),'-O2','-s','-static','-mwindows','-municode','-Wl,--no-insert-timestamp',str(ROOT/'agentdesktops/native/launcher.c'),'-o',str(destination/'AgentDesktops.exe')],check=True)
-    archive=ROOT/'.tools/downloads/python-3.14.10-embed-amd64.zip'
+    archive=tools/'downloads/python-3.14.10-embed-amd64.zip'
     if hashlib.sha256(archive.read_bytes()).hexdigest()!='90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159':raise RuntimeError('Pinned Python archive mismatch')
     with zipfile.ZipFile(archive) as source:source.extractall(destination/'python')
     (destination/'python/python314._pth').write_text('python314.zip\n.\n..\n',encoding='utf-8')
     for folder in ('agentdesktops','sdk','skills/agent-desktops'):
-        shutil.copytree(ROOT/folder,destination/folder,ignore=shutil.ignore_patterns('__pycache__','runtime.json'))
+        copy_public(ROOT/folder,destination/folder)
     (destination/'scripts').mkdir()
     for file in ('register_codex.py','build_release.py'):
         shutil.copy2(ROOT/'scripts'/file,destination/'scripts'/file)
@@ -47,13 +113,14 @@ def main():
     runtime=destination/'runtime';runtime.mkdir()
     shutil.copy2(ROOT/'target/release/protoinputmultiplex.exe',runtime/'protoinputmultiplex.exe')
     shutil.copy2(ROOT/'.tools/downloads/VirtualDesktopAccessor.dll',runtime/'VirtualDesktopAccessor.dll')
-    shutil.copytree(ROOT/'.tools/upstream-runtime/runtime',runtime/'native')
-    shutil.copytree(ROOT/'bin/agentdesktops',runtime/'guards')
+    copy_public(ROOT/'.tools/upstream-runtime/runtime',runtime/'native')
+    copy_public(ROOT/'bin/agentdesktops',runtime/'guards')
     notices=destination/'notices';notices.mkdir()
-    for path in [*ROOT.glob('LICENSE*'),ROOT/'UPSTREAM.json',ROOT/'vendor/minhook-1.3.4/LICENSE.txt']:
+    for path in [*ROOT.glob('LICENSE*'),ROOT/'UPSTREAM.json',ROOT/'THIRD_PARTY_NOTICES.md',ROOT/'vendor/minhook-1.3.4/LICENSE.txt',ROOT/'packaging/native-dependencies.json']:
         if path.is_file():shutil.copy2(path,notices/(path.name if 'minhook' not in str(path) else 'MinHook-LICENSE.txt'))
     shutil.copytree(ROOT/'agentdesktops/vendor',notices/'sources')
     shutil.copy2(ROOT/'vendor/Detours-4.0.1/LICENSE.md',notices/'Detours-LICENSE.md')
+    dependency_notices(notices,tools)
     (destination/'release-layout.json').write_text(json.dumps({'version':version,'python':'3.14.10','platform':'windows-x64','qualified_windows':'11 25H2 26200.9711'}))
     (destination/'docs').mkdir()
     for name in sorted(PUBLIC_DOCS):
@@ -62,9 +129,9 @@ def main():
         (destination/'docs/assets').mkdir();shutil.copy2(ROOT/'docs/assets/banner.png',destination/'docs/assets/banner.png')
     # Corresponding source, without caches, profiles, credentials or Git metadata.
     with zipfile.ZipFile(destination/'corresponding-source.zip','w',zipfile.ZIP_DEFLATED) as source:
-        for folder in ('crates','vendor','agentdesktops','scripts','skills','sdk'):
+        for folder in ('crates','vendor','agentdesktops','scripts','skills','sdk','packaging'):
             for path in sorted((ROOT/folder).rglob('*')):
-                if path.is_file() and not any(part in ('__pycache__','.git','target','node_modules') for part in path.parts) and path.name!='runtime.json':archive_file(source,path,path.relative_to(ROOT))
+                if included(path):archive_file(source,path,path.relative_to(ROOT))
         for name in ('Cargo.toml','Cargo.lock','README.md','README.upstream.md','UPSTREAM.json','SOURCE_FILES.sha256.json'):
             if (ROOT/name).is_file():archive_file(source,ROOT/name,name)
     manifest={'schema':1,'version':version,'files':{p.relative_to(destination).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(destination.rglob('*')) if p.is_file()}}

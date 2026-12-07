@@ -28,3 +28,9 @@ The model attribution also credits Google Research's HierText dataset under the
 - **Microsoft Detours v4.0.1** — https://github.com/microsoft/Detours. Copyright Microsoft Corporation, MIT; full license in `vendor/Detours-4.0.1/LICENSE.md`. Local changes are documented in `vendor/Detours-4.0.1/AGENTDESKTOPS-PATCHES.md`.
 - **VirtualDesktopAccessor** — https://github.com/Ciantic/VirtualDesktopAccessor, pinned at `ceb648849dcc5760a7f4ed223308ffe3de0b51c6`. Copyright (c) 2015-2023 Jari Otto Oskari Pennanen, MIT; full terms in `agentdesktops/vendor/VirtualDesktopAccessor-LICENSE.txt`. Its compiled DLL is not committed.
 - **CPython** — https://www.python.org/. Portable builds use the official embedded Python distribution pinned in `UPSTREAM.json`. Preserve its included Python Software Foundation license and third-party notices when distributing that runtime; Python binaries are not committed here.
+
+## Scoped UIA/capture helper and build inputs
+
+The independent `agentdesktops-uia` helper uses already locked Rust dependencies, including windows/windows-sys (Microsoft, MIT OR Apache-2.0), png (MIT OR Apache-2.0), serde/serde_json (MIT OR Apache-2.0) and anyhow (MIT OR Apache-2.0), with their transitive dependencies recorded in Cargo.lock. Its PrintWindow implementation adapts this repository's retained MIT-licensed capture code. No proprietary OpenAI plugin implementation or Codex app bytes are included.
+
+The bootstrap manifest records exact download versions/URLs/hashes for Rustup, llvm-mingw, 7-Zip, the upstream native runtime, VirtualDesktopAccessor and embedded Python. These private build tools are not committed or redistributed inside the portable runtime; native runtime components retain their existing notices. The optional public OpenAI JavaScript SDK contract is a development check, not a bundled runtime dependency.

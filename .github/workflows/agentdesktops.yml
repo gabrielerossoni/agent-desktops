@@ -24,4 +24,27 @@ jobs:
       - name: Python contracts (no live desktop automation)
         run: python -m unittest discover -s agentdesktops/tests -p 'test_*.py'
       - name: JavaScript client contracts
-        run: node --test sdk/client.test.mjs
+        run: node --test sdk/client.test.mjs sdk/window-client.test.mjs
+      - name: Public SDK contract (no API key or model requests)
+        run: |
+          npm install --prefix .tools/api-sdk-check --no-save --ignore-scripts --no-audit --no-fund openai@7.33.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/verify-sdk-contract.mjs
+  native-helper:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Pinned Rust toolchain
+        run: rustup toolchain install 1.92.0 --profile minimal --no-self-update
+      - name: Build native UIA3 and window capture helper
+        run: cargo +1.92.0 build -p agentdesktops-uia --release --locked
+      - name: Reject an invalid target without opening a desktop
+        shell: pwsh
+        run: |
+          $payload='{"hwnd":0,"pid":0,"creation":"0","operation":"snapshot"}'
+          $reply=$payload | & .\target\release\agentdesktops-uia.exe
+          if ($LASTEXITCODE -ne 1 -or $reply -notmatch 'ownership changed') { throw 'Scope validation failed' }
+          exit 0

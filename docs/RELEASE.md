@@ -1,6 +1,8 @@
-# Runtime locale AgentDesktops 0.2
+# Runtime locale AgentDesktops 0.3
 
 Questa versione è destinata al PC Windows 11 25H2 build 26200.9711 qualificato. Il percorso GUI è AgentDesktops tramite skill e MCP/client autenticato; non sostituisce i binari interni di Computer Use. Non modifica modelli, permessi, fiducia degli hook o altre integrazioni.
+
+La 0.3 aggiunge UIA3, cattura WGC/PrintWindow isolata, riferimenti freschi a finestre ed elementi, policy applicazioni con hash e adattatori window/ComputerDriver. Le applicazioni esterne richiedono un'autorizzazione locale esplicita: vedere [RUNTIME_API.md](RUNTIME_API.md). La policy non importa le approvazioni del runtime originale. Gli aggiornamenti dell'app autorizzata cambiano hash e richiedono una nuova verifica.
 
 ## Installazione e operazioni
 

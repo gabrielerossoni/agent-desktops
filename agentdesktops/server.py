@@ -243,7 +243,7 @@ TOOL = {
     "inputSchema": {
         "type": "object", "additionalProperties": False, "required": ["operation"],
         "properties": {
-            "operation": {"type": "string", "enum": ["list", "launch", "observe", "click", "move", "type", "key", "scroll", "drag", "pause", "resume", "release"]},
+            "operation": {"type": "string", "enum": ["capabilities", "list_apps", "list", "launch", "observe", "click", "move", "type", "key", "scroll", "drag", "set_value", "secondary_action", "pause", "resume", "release"]},
             "activity": {"type": "string", "maxLength": 100},
             "work_key": {"type": "string", "maxLength": 100,
                 "description": "Stable work key within this Codex chat; the client supplies thread identity as MCP metadata. Use observe to reconnect."},
@@ -251,6 +251,18 @@ TOOL = {
                 "description": "Required for the first launch. Descriptive title of the work, used verbatim as the Win+Tab desktop name, e.g. Controllo fatture or Test del sito. Avoid generic agent numbers."},
             "executable": {"type": "string"}, "arguments": {"type": "array", "items": {"type": "string"}},
             "window": {"type": "integer"}, "capture": {"type": "boolean"},
+            "include_text":{"type":"boolean","description":"Include a bounded accessibility tree with fresh element indexes."},
+            "include_related":{"type":"boolean"},
+            "capture_backend":{"type":"string","enum":["auto","printwindow","wgc"]},
+            "observation_id":{"type":"string","description":"Reference from the latest observation. Required for element actions; stale refs are rejected."},
+            "element_index":{"type":"integer","minimum":0,"maximum":255},
+            "value":{"type":"string","maxLength":16384},
+            "action":{"type":"string","description":"Observed accessibility action, e.g. Invoke, Toggle, Expand, Collapse or Scroll Down."},
+            "click_count":{"type":"integer","minimum":1,"maximum":3},
+            "modifiers":{"type":"array","maxItems":4,"items":{"type":"string"}},
+            "delta_x":{"type":"integer","minimum":-32768,"maximum":32767},
+            "delta_y":{"type":"integer","minimum":-32768,"maximum":32767},
+            "path":{"type":"array","minItems":2,"maxItems":100,"items":{"type":"object","required":["x","y"],"additionalProperties":False,"properties":{"x":{"type":"integer"},"y":{"type":"integer"}}}},
             "x": {"type": "integer"}, "y": {"type": "integer"},
             "end_x": {"type": "integer"}, "end_y": {"type": "integer"},
             "text": {"type": "string", "maxLength": 16384},
@@ -280,7 +292,7 @@ def rpc(request, dispatch):
         method = request.get('method')
         if method == 'initialize':
             result = {'protocolVersion': '2024-11-05', 'capabilities': {'tools': {}},
-                      'serverInfo': {'name': 'AgentDesktops', 'version': '0.2.0'}, 'instructions': TOOL['description']}
+                      'serverInfo': {'name': 'AgentDesktops', 'version': '0.3.0'}, 'instructions': TOOL['description']}
         elif method == 'ping':
             result = {}
         elif method == 'tools/list':
