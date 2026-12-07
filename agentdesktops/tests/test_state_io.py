@@ -6,6 +6,17 @@ from agentdesktops.state_io import atomic
 
 
 class StateTests(unittest.TestCase):
+    def test_deep_windows_state_path_does_not_exceed_temp_filename_limit(self):
+        import os
+        if os.name!='nt':self.skipTest('Windows path limit regression')
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder).resolve()
+            directory=root/('d'*(230-len(str(root))-1));directory.mkdir()
+            target=directory/'status.json'
+            atomic(target,'complete')
+            self.assertEqual(target.read_text(),'complete')
+            self.assertEqual(list(directory.iterdir()),[target])
+
     def test_transient_reader_collision_retries_and_publishes_complete_state(self):
         import os
         replace=os.replace;attempts=[]

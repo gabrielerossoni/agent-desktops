@@ -7,6 +7,10 @@ import uuid
 
 def atomic(path, content):
     path = Path(path)
+    if os.name=='nt':
+        raw=str(path.absolute())
+        if not raw.startswith('\\\\?\\') and len(raw)>200:
+            path=Path('\\\\?\\UNC\\'+raw[2:] if raw.startswith('\\\\') else '\\\\?\\'+raw)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + '.' + uuid.uuid4().hex + '.tmp')
     try:
