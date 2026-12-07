@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose a focused improvement grounded in a real workflow.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The workflow and problem
+      description: Explain what you are trying to do and where the current behavior falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the smallest useful change and relevant app/Windows context.
+    validations:
+      required: true
+  - type: textarea
+    id: tradeoffs
+    attributes:
+      label: Alternatives and tradeoffs
+      description: Include compatibility, background-input or recovery concerns where relevant.

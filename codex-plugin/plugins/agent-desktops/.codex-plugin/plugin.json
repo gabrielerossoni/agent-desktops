@@ -1,6 +1,6 @@
 {
   "name": "agent-desktops",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Native Win+Tab desktops for background agent work, using the existing AgentDesktops runtime.",
   "author": {
     "name": "gabrielerossoni",
@@ -19,7 +19,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "AgentDesktops",
-    "shortDescription": "App in background, il tuo desktop resta libero",
+    "shortDescription": "Desktop dedicati. Il tuo PC resta libero.",
     "longDescription": "Ogni attività lavora in un desktop Win+Tab dedicato, con mouse e tastiera virtuali. Puoi continuare a usare il PC o visitare il desktop per osservare. Usa il runtime AgentDesktops già installato e la sua policy locale; non sostituisce il runtime proprietario di Computer Use.",
     "developerName": "gabrielerossoni",
     "category": "Productivity",
