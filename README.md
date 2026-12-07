@@ -135,6 +135,12 @@ GitHub Actions runs the contracts, the public SDK contract and a native UIA/capt
 | [Behavior and verification](docs/AGENTDESKTOPS.md) | Detailed implementation notes |
 | [Integration boundaries](docs/RUNTIME_GAPS.md) | What is implemented and what remains unqualified |
 
+## Contribute and get help
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for a focused PR workflow and validation, [SUPPORT.md](SUPPORT.md) for usage help, and [SECURITY.md](SECURITY.md) for private vulnerability reporting. Community interactions follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+`main` requires pull requests, passing CI and resolved conversations. Secret scanning of Git history and publication-boundary checks run alongside the runtime contracts. Dependabot proposes reviewed updates. See the [public-launch checklist](docs/PUBLICATION.md#public-launch-checklist) for the remaining visibility-dependent settings.
+
 ## Provenance and license
 
 The starting source was copied from pinned archives of [ProtoInputMultiPlex](https://github.com/KTheMan/ProtoInputMultiPlex) and [ProtoInput](https://github.com/Ilyaki/ProtoInput), then extended for background agent desktops. This repository has its own Git history.

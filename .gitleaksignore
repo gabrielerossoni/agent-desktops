@@ -1,0 +1,7 @@
+# Reviewed false positives only; exact commit/path/rule/line fingerprints.
+# RFC6455 sample nonce in protocol test helper
+252d2a8d6f59f86aeddd3f62abc3d9eb2406e14f:crates/protoinputmultiplex/src/sdk_listener.rs:generic-api-key:588
+# Fixed numeric token in native ABI fixture
+252d2a8d6f59f86aeddd3f62abc3d9eb2406e14f:scripts/native/wire-abi.cpp:generic-api-key:73
+# Public OpenGL function identifier in vendored GLEW
+252d2a8d6f59f86aeddd3f62abc3d9eb2406e14f:vendor/ProtoInput/lib/glew/src/glewinfo.c:generic-api-key:6380

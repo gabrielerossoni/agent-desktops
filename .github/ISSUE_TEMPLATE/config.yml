@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and design discussions
+    url: https://github.com/gabrielerossoni/agent-desktops/discussions
+    about: Ask setup questions or discuss a proposal before a large change.
+  - name: Report a security vulnerability privately
+    url: https://github.com/gabrielerossoni/agent-desktops/blob/main/SECURITY.md
+    about: Read the private disclosure policy. Do not post exploit details in public issues.

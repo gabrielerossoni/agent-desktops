@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a reproducible problem in an owned test workflow.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include credentials, browser profiles or personal screenshots. Security reports follow SECURITY.md."
+  - type: input
+    id: versions
+    attributes:
+      label: Runtime and plugin versions
+      placeholder: "Runtime 0.3.x; plugin 0.3.x"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Windows build and application version
+      description: Include architecture and monitor/DPI details when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Use an owned app/profile and sanitized fixture files.
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected and observed behavior
+      description: Include whether the current desktop, foreground window or input was affected.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted evidence and cleanup
+      description: Include the exact error, relevant bounded logs and whether test windows remain open.
