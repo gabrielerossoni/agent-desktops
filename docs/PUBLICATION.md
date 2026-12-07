@@ -19,6 +19,7 @@ The repository stays private until the owner explicitly requests publication. Pr
 - Main ruleset: PR required, checks from the GitHub Actions app (`contracts`, `native-helper`, `repository-hygiene`), up-to-date branch, resolved conversations, linear history, no force-push/deletion and no bypass actors.
 - Squash merges and automatic branch deletion; auto-merge is available only through normal protected-branch checks.
 - Sole-maintainer review policy: no mandatory independent approval that would deadlock owner-authored PRs. CODEOWNERS provides routing. Add mandatory approvals when another trusted maintainer is available.
+- CI runs once per pull-request update and on main pushes, avoiding duplicate feature-branch runs.
 - Actions: GitHub-owned actions only, full SHA pins, read-only default tokens, no workflow review approval and no personal self-hosted desktop runner.
 - Dependabot vulnerability alerts/security fixes and periodic Actions/Cargo update proposals.
 - Immutable `v*` release tags: creation is allowed; later updates/deletion are blocked.

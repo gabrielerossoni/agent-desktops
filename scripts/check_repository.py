@@ -10,10 +10,10 @@ PRIVATE_SUFFIXES={'.exe','.dll','.pfx','.p12','.pem','.key','.db','.sqlite','.sq
 
 
 def private_path(name):
-    p=PurePosixPath(name);parts=p.parts;base=p.name.lower()
+    p=PurePosixPath(name.replace('\\','/'));parts=tuple(x.lower() for x in p.parts);base=p.name.lower();normalized='/'.join(parts)
     return (not parts or p.is_absolute() or '..' in parts or parts[0] in PRIVATE_ROOTS
         or any(x in {'node_modules','__pycache__','browser-profiles','config-backups'} for x in parts)
-        or name in {'sdk/runtime.json','.codex/config.toml'} or base=='.agentdesktops-profile.json'
+        or normalized in {'sdk/runtime.json','.codex/config.toml'} or base=='.agentdesktops-profile.json'
         or (base.startswith('.env') and base!='.env.example')
         or p.suffix.lower() in PRIVATE_SUFFIXES or '.sqlite-' in base)
 
@@ -38,6 +38,6 @@ def check(root=ROOT):
 
 if __name__=='__main__':
     # Exercise representative rejects without depending on ignored runtime files.
-    assert all(private_path(p) for p in ['data/token.json','.env','sdk/runtime.json','notes/key.pem','browser-profiles/state.txt','bin/probe.exe','profiles/session.json','.codex/config.toml'])
+    assert all(private_path(p) for p in ['data/token.json','.env','sdk/runtime.json','notes/key.pem','browser-profiles/state.txt','bin/probe.exe','profiles/session.json','.codex/config.toml','.TOOLS/token.json','SDK/runtime.json'])
     assert not any(private_path(p) for p in ['.env.example','agentdesktops/native/launcher.c','codex-plugin/plugins/agent-desktops/assets/icon.png','SECURITY.md'])
     print(json.dumps(check()))
