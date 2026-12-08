@@ -64,3 +64,4 @@ node_modules/
 !/docs/DISCOVERY.md
 !/docs/TRUST.md
 !/docs/assets/skill-scan.svg
+!/docs/assets/ci-checks.svg

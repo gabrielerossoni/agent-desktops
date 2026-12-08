@@ -3,6 +3,7 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
+from urllib.parse import unquote, urlsplit
 
 ROOT=Path(__file__).resolve().parents[1]
 PRIVATE_ROOTS={'.tools','data','dist','bin','runtime','.native-tools','build-native','.agentdesktops-exchange','profiles','.venv'}
@@ -23,6 +24,20 @@ def check(root=ROOT):
     paths=[s.decode('utf-8') for s in result.split(b'\0') if s]
     errors=[name for name in paths if private_path(name)]
     if errors:raise ValueError('Private/binary paths tracked: '+', '.join(errors[:20]))
+    # Published text must not depend on a browser's legacy-encoding fallback.
+    documents={'README.md','INSTALL.md','llms.txt'}
+    documents.update(name for name in paths if name.startswith('docs/') and name.endswith('.md'))
+    for name in sorted(documents):
+        (root/name).read_text(encoding='utf-8')
+    readme=(root/'README.md').read_text(encoding='utf-8')
+    sources=re.findall(r'<img\b[^>]*\bsrc="([^"]+)"',readme)
+    sources+=re.findall(r'!\[[^\]]*\]\(([^)]+)\)',readme)
+    for source in sources:
+        url=urlsplit(source)
+        if url.scheme or url.netloc:continue
+        image=(root/unquote(url.path)).resolve()
+        if url.query or not image.is_relative_to(root.resolve()) or image.relative_to(root.resolve()).as_posix() not in paths:
+            raise ValueError('README image must use a tracked relative path without query parameters: '+source)
     plugin=root/'codex-plugin/plugins/agent-desktops'
     manifest=json.loads((plugin/'.codex-plugin/plugin.json').read_text(encoding='utf-8'))
     if not re.fullmatch(r'\d+\.\d+\.\d+',manifest['version']):raise ValueError('Invalid plugin version')

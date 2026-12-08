@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="codex-plugin/plugins/agent-desktops/assets/icon.png?v=0.3.2" width="128" alt="AgentDesktops â€” layered blue desktop windows and a white pointer">
+  <img src="codex-plugin/plugins/agent-desktops/assets/icon.png" width="128" alt="AgentDesktops â€” layered blue desktop windows and a white pointer">
 </p>
 
 <h1 align="center">AgentDesktops</h1>
@@ -16,16 +16,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/gabrielerossoni/agent-desktops/actions/workflows/agentdesktops.yml"><img src="https://github.com/gabrielerossoni/agent-desktops/actions/workflows/agentdesktops.yml/badge.svg?branch=main" alt="AgentDesktops checks"></a><br>
-  <sub>Windows 11 &nbsp;Â·&nbsp; <a href="codex-plugin/README.md">Codex plugin 0.3.2</a> &nbsp;Â·&nbsp; <a href="LICENSE">MIT license</a></sub>
+  <a href="https://github.com/gabrielerossoni/agent-desktops/actions/workflows/agentdesktops.yml"><img src="docs/assets/ci-checks.svg" alt="CI checks - open current GitHub Actions results"></a><br>
+  <sub>Windows 11 &nbsp;&middot;&nbsp; <a href="codex-plugin/README.md">Codex plugin 0.3.2</a> &nbsp;&middot;&nbsp; <a href="LICENSE">MIT license</a></sub>
 </p>
 
 <p align="center">
-  <a href="INSTALL.md">Download &amp; install</a> ·
-  <a href="#quick-start">Quick start</a> Â·
-  <a href="#how-it-works">How it works</a> Â·
-  <a href="#compatibility">Compatibility</a> Â·
-  <a href="docs/RUNTIME_API.md">API</a> Â·
+  <a href="INSTALL.md">Download &amp; install</a> &middot;
+  <a href="#quick-start">Quick start</a> &middot;
+  <a href="#how-it-works">How it works</a> &middot;
+  <a href="#compatibility">Compatibility</a> &middot;
+  <a href="docs/RUNTIME_API.md">API</a> &middot;
   <a href="docs/BUILD.md">Build</a>
 </p>
 
@@ -51,9 +51,9 @@ AgentDesktops gives each agent activity a named **Win+Tab desktop**. Apps launch
 
 ## Download and install with your agent
 
-[**Windows runtime**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/AgentDesktops-windows-x64.zip) · [**Agent Skill ZIP**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/agent-desktops-skill.zip) · [Checksums](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/SHA256SUMS) · [Installation guide](INSTALL.md)
+[**Windows runtime**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/AgentDesktops-windows-x64.zip) &middot; [**Agent Skill ZIP**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/agent-desktops-skill.zip) &middot; [Checksums](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/SHA256SUMS) &middot; [Installation guide](INSTALL.md)
 
-[![SkillSpector static scan — exact skill directory only](docs/assets/skill-scan.svg)](docs/TRUST.md)
+[![SkillSpector static scan â€” exact skill directory only](docs/assets/skill-scan.svg)](docs/TRUST.md)
 
 For **any compatible local Windows agent**: connect the MCP stdio runtime and install the standard Agent Skill. No Codex-specific API or JavaScript runtime is required. The skill alone does not include the native engine. Codex is locally exercised; other clients require their own integration tests. See [client requirements](INSTALL.md#2-activate-the-runtime-and-connect-your-mcp-client).
 
@@ -67,7 +67,7 @@ Copy this request to your local agent:
 
 > Install AgentDesktops from https://github.com/gabrielerossoni/agent-desktops. Follow INSTALL.md, verify the release checksums and runtime manifest, connect the MCP server and add the skill for this client. Preserve my other settings and native approvals. Check capabilities without opening apps or switching my desktop. Report the actual result.
 
-The scan indicator covers the exact skill directory, with version, date and fingerprint in the [report](docs/security/skill-scan.json). It is a maintainer-run static scan, not runtime certification. [Trust and limitations](docs/TRUST.md) · [FAQ](docs/DISCOVERY.md) · [Machine-readable index](llms.txt).
+The scan indicator covers the exact skill directory, with version, date and fingerprint in the [report](docs/security/skill-scan.json). It is a maintainer-run static scan, not runtime certification. [Trust and limitations](docs/TRUST.md) &middot; [FAQ](docs/DISCOVERY.md) &middot; [Machine-readable index](llms.txt).
 
 ## Quick start
 
