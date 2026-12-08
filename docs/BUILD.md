@@ -55,7 +55,7 @@ After packaging the runtime and scanning the final skill directory, build releas
 
 ```powershell
 python scripts/check_skill_evidence.py
-python -m scripts.package_downloads --runtime dist/AgentDesktops-<version> --output dist/downloads --tag v0.3.1
+python -m scripts.package_downloads --runtime dist/AgentDesktops-<version> --output dist/downloads --tag v0.3.2
 ```
 
 This creates a runtime ZIP, a small standard Agent Skill ZIP, a machine-readable install manifest and SHA256SUMS. Existing output assets are never overwritten. Only manifest-listed runtime files are included; local state and extra files are excluded. The scan evidence must match the exact shipped skill bytes.

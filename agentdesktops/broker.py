@@ -347,9 +347,14 @@ class Broker:
         owner = job.selected
         engine = self.engine_factory(self.executable, self.runtime, job.desktop, self.accessor, owner_hwnd=owner)
         try:
+            keyboard={"enabled": True, "focus": "focused", "application_focus": job.application_focus}
             engine.tool("routing_start", {"users": [job.label], "allowed_pids": list(pids),
-                        "mode": "concurrent", "multi_keyboard": True,
-                        "initial_keyboard": [{"enabled": True, "focus": "focused", "application_focus": job.application_focus}]})
+                        "mode": "concurrent", "multi_keyboard": True, "initial_keyboard": [keyboard]})
+            # Shared Windows artwork preserves the existing no-observer input path. The work
+            # title lives in the desktop banner, so it never covers nearby controls.
+            engine.tool("routing_settings", {"user": 0, "settings": {
+                "shape": "system", "follow_application": False, "color": [22, 139, 255],
+                "size": 28.0, "label": False, "renderer": "auto", "keyboard": keyboard}})
         except Exception:
             engine.close()
             raise
@@ -390,7 +395,7 @@ class Broker:
     def dispatch(self, arguments):
         operation = arguments.get("operation")
         if operation=='capabilities':
-            return {'protocol':'AgentDesktops','version':'0.3.1','background':True,'native_runtime_replacement':False,
+            return {'protocol':'AgentDesktops','version':'0.3.2','background':True,'native_runtime_replacement':False,
                     'coordinates':'physical client screenshot pixels','uia':True,'observation_ttl_seconds':60,
                     'capture_backends':['PrintWindow','WGC'],'max_related_frames':4,
                     'policy':'explicit executable hash grants; native Codex approvals remain separate',

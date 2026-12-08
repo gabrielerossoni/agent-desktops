@@ -300,7 +300,7 @@ def rpc(request, dispatch):
         method = request.get('method')
         if method == 'initialize':
             result = {'protocolVersion': '2024-11-05', 'capabilities': {'tools': {}},
-                      'serverInfo': {'name': 'AgentDesktops', 'version': '0.3.1'}, 'instructions': TOOL['description']}
+                      'serverInfo': {'name': 'AgentDesktops', 'version': '0.3.2'}, 'instructions': TOOL['description']}
         elif method == 'ping':
             result = {}
         elif method == 'tools/list':
