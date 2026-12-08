@@ -1,12 +1,18 @@
-# Runtime locale AgentDesktops 0.3
+# Runtime locale AgentDesktops 0.3.1
 
-Questa versione √® destinata al PC Windows 11 25H2 build 26200.9711 qualificato. Il percorso GUI √® AgentDesktops tramite skill e MCP/client autenticato; non sostituisce i binari interni di Computer Use. Non modifica modelli, permessi, fiducia degli hook o altre integrazioni.
+Questa versione Ë destinata al PC Windows 11 25H2 build 26200.9711 qualificato. Il percorso GUI Ë AgentDesktops tramite skill e MCP/client autenticato; non sostituisce i binari interni di Computer Use. Non modifica modelli, permessi, fiducia degli hook o altre integrazioni.
 
 La 0.3 aggiunge UIA3, cattura WGC/PrintWindow isolata, riferimenti freschi a finestre ed elementi, policy applicazioni con hash e adattatori window/ComputerDriver. Le applicazioni esterne richiedono un'autorizzazione locale esplicita: vedere [RUNTIME_API.md](RUNTIME_API.md). La policy non importa le approvazioni del runtime originale. Gli aggiornamenti dell'app autorizzata cambiano hash e richiedono una nuova verifica.
 
+## Client-neutral MCP installation (0.3.1)
+
+The `--manage install --integration mcp` mode stages and activates the runtime without changing any client's settings or skills. Use the bundled `Get-McpConfig.ps1` to export its stable absolute launcher path, then register it with your chosen local MCP client. The default installation mode remains Codex-compatible. [INSTALL.md](../INSTALL.md) covers downloads, checksums and agent-neutral setup.
+
+Updates and rollback preserve the recorded integration mode. A fresh MCP installation after removing an older Codex installation does not offer rollback to that older Codex-only manager. Client settings registered manually are managed by the client/user; uninstall preserves them. Startup is opt-in via `--start`.
+
 ## Installazione e operazioni
 
-L'archivio portabile include Python 3.14.10 ufficiale e il launcher senza console. Il suo SHA256 viene confrontato durante la build con il valore pubblicato da python.org. Il manifest verifica l'integrit√† dei file; non costituisce una firma di un editore esterno.
+L'archivio portabile include Python 3.14.10 ufficiale e il launcher senza console. Il suo SHA256 viene confrontato durante la build con il valore pubblicato da python.org. Il manifest verifica l'integrit‡ dei file; non costituisce una firma di un editore esterno.
 
 Da una cartella estratta:
 
@@ -17,7 +23,7 @@ Da una cartella estratta:
 
 L'installazione per utente usa `%LOCALAPPDATA%/AgentDesktops`, senza amministratore. Il launcher stabile sceglie la versione tramite `active.json`. I componenti e Python risiedono sotto `versions`; stato, profili browser, chiavi e backup sotto `state`. Un collegamento in Esecuzione automatica avvia il servizio nascosto all'accesso. Il broker parte anche al primo comando MCP. Nessuna finestra di gestione viene aperta sul desktop personale.
 
-Per aggiornare, eseguire il comando install dall'archivio della nuova versione. I file vengono verificati e preparati prima dell'attivazione. Attivit√† ancora aperte o in pausa bloccano l'attivazione: rilasciarle conservando i documenti. Le versioni precedenti restano disponibili. Le modifiche ai file di registrazione vengono registrate in una transazione recuperabile; eventuali modifiche contemporanee dell'utente vengono preservate e segnalate.
+Per aggiornare, eseguire il comando install dall'archivio della nuova versione. I file vengono verificati e preparati prima dell'attivazione. Attivit‡ ancora aperte o in pausa bloccano l'attivazione: rilasciarle conservando i documenti. Le versioni precedenti restano disponibili. Le modifiche ai file di registrazione vengono registrate in una transazione recuperabile; eventuali modifiche contemporanee dell'utente vengono preservate e segnalate.
 
 ```powershell
 & "$env:LOCALAPPDATA/AgentDesktops/AgentDesktops.exe" --manage rollback --start
@@ -27,15 +33,15 @@ Il rollback ripristina la versione precedente mantenendo lo stato. Per disinstal
 
 Le applicazioni rilasciate restano aperte anche durante la rimozione. I moduli ancora caricati vengono eliminati automaticamente alla loro chiusura da una pulizia nascosta e limitata agli hash del manifest. File modificati o sconosciuti vengono preservati. La pulizia si annulla se il programma viene reinstallato. Installazione, avvio e rimozione condividono un blocco di manutenzione; una vecchia frontend usa sempre il launcher della versione attiva.
 
-## Limiti di recupero e compatibilit√†
+## Limiti di recupero e compatibilit‡
 
-Ogni processo applicativo e figlio viene trattenuto da Windows al suo evento di creazione finch√© la protezione √® armata. Il supervisore vive separatamente dal broker: durante un suo riavvio le nuove finestre rimangono nascoste finch√© possono essere assegnate. Il lavoro viene recuperato in pausa; osservare e riprendere esplicitamente.
+Ogni processo applicativo e figlio viene trattenuto da Windows al suo evento di creazione finchÈ la protezione Ë armata. Il supervisore vive separatamente dal broker: durante un suo riavvio le nuove finestre rimangono nascoste finchÈ possono essere assegnate. Il lavoro viene recuperato in pausa; osservare e riprendere esplicitamente.
 
-Una protezione precaricata prima di TLS/DllMain mantiene sospeso ogni nuovo figlio fino alla conferma del supervisore. Se il supervisore muore, il figlio ancora inutilizzato viene negato e l'app principale rimane aperta; la ripresa √® esplicita. I ticket falliti non vengono riutilizzati, cos√¨ una conferma tardiva non pu√≤ autorizzare un altro processo. Dopo 32 errori di creazione nello stesso processo occorre salvare e riavviare quell'app.
+Una protezione precaricata prima di TLS/DllMain mantiene sospeso ogni nuovo figlio fino alla conferma del supervisore. Se il supervisore muore, il figlio ancora inutilizzato viene negato e l'app principale rimane aperta; la ripresa Ë esplicita. I ticket falliti non vengono riutilizzati, cosÏ una conferma tardiva non puÚ autorizzare un altro processo. Dopo 32 errori di creazione nello stesso processo occorre salvare e riavviare quell'app.
 
-Se il motore nativo viene ucciso dopo l'aggancio, lo stato non confermato viene messo in quarantena. L'app rimane aperta ed √® catturabile in sola lettura. Salvare i documenti, rilasciare il lavoro e riavviare l'app interessata: il programma non cancella marcatori di sicurezza e non chiude documenti automaticamente.
+Se il motore nativo viene ucciso dopo l'aggancio, lo stato non confermato viene messo in quarantena. L'app rimane aperta ed Ë catturabile in sola lettura. Salvare i documenti, rilasciare il lavoro e riavviare l'app interessata: il programma non cancella marcatori di sicurezza e non chiude documenti automaticamente.
 
-Sono qualificati fixture Win32 x64/x86 e Brave. App elevate/protette, finestre speciali, processi condivisi, UWP e applicazioni che delegano a istanze personali richiedono un adattatore e prove dedicate: non vengono considerate supportate per deduzione. I desktop nativi condividono la sessione e l'audio di Windows; non sono un confine di sicurezza contro codice ostile n√© garantiscono audio separato.
+Sono qualificati fixture Win32 x64/x86 e Brave. App elevate/protette, finestre speciali, processi condivisi, UWP e applicazioni che delegano a istanze personali richiedono un adattatore e prove dedicate: non vengono considerate supportate per deduzione. I desktop nativi condividono la sessione e l'audio di Windows; non sono un confine di sicurezza contro codice ostile nÈ garantiscono audio separato.
 
 Gli avvisi ripetuti rilevati durante il collaudo provenivano dal campo EDIT di prova senza scorrimento orizzontale: rifiutava i caratteri oltre la larghezza visibile. Il fixture corretto accetta testi lunghi e il collaudo verifica ogni aggiornamento prima di continuare. Non viene modificato il volume del sistema. Le intercettazioni locali MessageBeep/Beep coprono quelle API esplicite; non equivalgono a isolare tutti i suoni di Windows.
 
