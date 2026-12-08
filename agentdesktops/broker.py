@@ -390,7 +390,7 @@ class Broker:
     def dispatch(self, arguments):
         operation = arguments.get("operation")
         if operation=='capabilities':
-            return {'protocol':'AgentDesktops','version':'0.3.0','background':True,'native_runtime_replacement':False,
+            return {'protocol':'AgentDesktops','version':'0.3.1','background':True,'native_runtime_replacement':False,
                     'coordinates':'physical client screenshot pixels','uia':True,'observation_ttl_seconds':60,
                     'capture_backends':['PrintWindow','WGC'],'max_related_frames':4,
                     'policy':'explicit executable hash grants; native Codex approvals remain separate',

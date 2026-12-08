@@ -1,4 +1,4 @@
-"""Verified per-user version staging and reversible Codex registration."""
+"""Verified per-user staging, client-neutral MCP activation and Codex registration."""
 import argparse
 import base64
 import hashlib
@@ -245,9 +245,15 @@ def stable_sdk_updates(root,destination,version,journal):
 
 
 @managed
-def activate(source, root, home, start=False):
+def activate(source, root, home, start=False, integration='codex'):
     root,home=Path(root).resolve(),Path(home).resolve()
     recover_transaction(root/'state')
+    journal_path=root/'installation.json'
+    current=json.loads(journal_path.read_text()) if journal_path.exists() else {}
+    if integration not in ('codex','mcp'):raise ValueError('Unknown integration')
+    if current and current.get('integration','codex')!=integration:
+        raise RuntimeError('Installation integration differs; use the existing server or uninstall before changing integration')
+    if integration=='mcp':return activate_mcp(source,root,home,start,current)
     destination,manifest=stage(source,root)
     config=home/'.codex/config.toml';skill=home/'.agents/skills/agent-desktops/SKILL.md'
     config_before=config.read_bytes() if config.exists() else None
@@ -296,15 +302,42 @@ def activate(source, root, home, start=False):
     return {'version':manifest['version'],'installed':str(root),'previous_version':previous,'unrelated_settings_preserved':True}
 
 
+def activate_mcp(source, root, home, start, journal):
+    """Called under activate's maintenance lock; never touches client settings."""
+    destination,manifest=stage(source,root)
+    sdk_journal=journal
+    retired=root/'state/installation-uninstalled.json'
+    if not journal and retired.is_file():sdk_journal=json.loads(retired.read_text())
+    sdk_updates,sdk_before,sdk_hashes=stable_sdk_updates(root,destination,manifest['version'],sdk_journal)
+    if start:startup(root,home,True,validate_only=True)
+    quiesce(root)
+    previous=json.loads((root/'active.json').read_text())['version'] if journal and (root/'active.json').exists() else None
+    if not (root/'AgentDesktops.exe').exists():shutil.copy2(destination/'AgentDesktops.exe',root/'AgentDesktops.exe')
+    runtime={'command':str(root/'AgentDesktops.exe'),'args':[],'stateDir':str(root/'state'),
+             'exchangeDir':str(root/'state/exchange'),'cwd':str(destination)}
+    journal={'integration':'mcp','previous_version':previous,'version':manifest['version'],
+             'home':str(home),'sdk_hashes':sdk_hashes}
+    commit_files(root/'state',{
+        destination/'sdk/runtime.json':json.dumps(runtime,indent=2),**sdk_updates,
+        root/'installation.json':json.dumps(journal,indent=2),
+        root/'active.json':json.dumps({'version':manifest['version']})},expected=sdk_before)
+    if start:startup(root,home,True)
+    return {'version':manifest['version'],'installed':str(root),'previous_version':previous,
+            'integration':'mcp','client_settings_changed':False,
+            'mcpServers':{'agent-desktops':{'command':str(root/'AgentDesktops.exe'),'args':[]}}}
+
+
 @managed
 def uninstall(root, home):
     root,home=Path(root).resolve(),Path(home).resolve()
     recover_transaction(root/'state')
     journal=json.loads((root/'installation.json').read_text())
     config=home/'.codex/config.toml';skill=home/'.agents/skills/agent-desktops/SKILL.md'
-    config_before=config.read_bytes();text=config_before.decode('utf-8')
-    skill_before=skill.read_bytes() if skill.exists() else None
-    if tomllib.loads(text).get('mcp_servers',{}).get('agent-desktops')!=journal['expected'] or skill_before is None or hashlib.sha256(skill_before).hexdigest()!=journal['skill_hash']:
+    generic=journal.get('integration')=='mcp'
+    config_before=config.read_bytes() if not generic and config.exists() else None
+    text=config_before.decode('utf-8') if config_before is not None else ''
+    skill_before=skill.read_bytes() if not generic and skill.exists() else None
+    if not generic and (tomllib.loads(text).get('mcp_servers',{}).get('agent-desktops')!=journal['expected'] or skill_before is None or hashlib.sha256(skill_before).hexdigest()!=journal['skill_hash']):
         raise RuntimeError('Registration or skill was modified; no settings removed')
     startup(root,home,False,validate_only=True)
     quiesce(root)
@@ -312,11 +345,14 @@ def uninstall(root, home):
     script=Path(__file__).resolve().parent.parent/'CleanupRuntime.ps1'
     if not script.exists():script=Path(__file__).resolve().parent.parent/'scripts/CleanupRuntime.ps1'
     if script.exists():shutil.copy2(script,root/'state/CleanupRuntime.ps1')
-    a,b=table_region(text)
-    updates={config:text[:a]+journal['previous_table']+text[b:],root/'installation.json':None,
-             root/'state/installation-uninstalled.json':json.dumps(journal,indent=2),
-             skill:base64.b64decode(journal['previous_skill']) if journal['previous_skill'] is not None else None}
-    commit_files(root/'state',updates,expected={config:config_before,skill:skill_before})
+    updates={root/'installation.json':None,root/'state/installation-uninstalled.json':json.dumps(journal,indent=2)}
+    expected={}
+    if not generic:
+        a,b=table_region(text)
+        updates.update({config:text[:a]+journal['previous_table']+text[b:],
+            skill:base64.b64decode(journal['previous_skill']) if journal['previous_skill'] is not None else None})
+        expected={config:config_before,skill:skill_before}
+    commit_files(root/'state',updates,expected=expected)
     startup(root,home,False)
     document(root/'state/uninstalled.json',{'version':journal['version'],'data_preserved':True})
     document(root/'state/cleanup-plan.json',plan)
@@ -330,13 +366,14 @@ def main(arguments=None):
     parser.add_argument('--root',type=Path,default=Path(os.environ['LOCALAPPDATA'])/'AgentDesktops')
     parser.add_argument('--home',type=Path,default=Path.home())
     parser.add_argument('--start',action='store_true')
+    parser.add_argument('--integration',choices=['codex','mcp'],default='codex',help='mcp activates only the runtime; no client configuration changes')
     args=parser.parse_args(arguments)
     if args.action=='verify':result={'verified':verify(args.source)['version']}
-    elif args.action=='install':result=activate(args.source,args.root,args.home,args.start)
+    elif args.action=='install':result=activate(args.source,args.root,args.home,args.start,args.integration)
     elif args.action=='rollback':
         journal=json.loads((args.root/'installation.json').read_text())
         if not journal['previous_version']:raise RuntimeError('No previous release is retained')
-        result=activate(args.root/'versions'/journal['previous_version'],args.root,args.home,args.start)
+        result=activate(args.root/'versions'/journal['previous_version'],args.root,args.home,args.start,journal.get('integration','codex'))
     else:result=uninstall(args.root,args.home)
     print(json.dumps(result))
 

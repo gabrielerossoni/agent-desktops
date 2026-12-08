@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="314" height="28" role="img" aria-labelledby="title desc">
+  <title id="title">SkillSpector: skill static scan clean</title>
+  <desc id="desc">Maintainer-run static analysis of skills/agent-desktops only. See the linked report for version, date, hash and limits. Not runtime certification.</desc>
+  <clipPath id="round"><rect width="314" height="28" rx="6"/></clipPath>
+  <g clip-path="url(#round)"><path fill="#252d3b" d="M0 0h151v28H0z"/><path fill="#156546" d="M151 0h163v28H151z"/></g>
+  <path d="M14 7l7 3v5c0 3-4 5-7 7-3-2-7-4-7-7v-5z" fill="none" stroke="#a4deca" stroke-width="1.3"/>
+  <path d="M10 14l3 3 5-6" fill="none" stroke="#a4deca" stroke-width="1.5"/>
+  <g fill="#fff" font-family="Verdana,Arial,sans-serif" font-size="11"><text x="30" y="18">SkillSpector static</text><text x="164" y="18">skill only · clean</text></g>
+</svg>

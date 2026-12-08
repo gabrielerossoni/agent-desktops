@@ -1,0 +1,21 @@
+# AgentDesktops
+
+> Experimental, agent-neutral Windows background GUI automation on native Win+Tab desktops, with independent virtual mouse/keyboard and a local MCP stdio server. No VM or RDP. Requires a local Windows session and supported apps. Not a security sandbox or a universal replacement for built-in Computer Use.
+
+## Start here
+- [Overview and compatibility](https://github.com/gabrielerossoni/agent-desktops/blob/main/README.md)
+- [Install with any compatible local agent](https://github.com/gabrielerossoni/agent-desktops/blob/main/INSTALL.md)
+- [Versioned downloads](https://github.com/gabrielerossoni/agent-desktops/releases)
+- [v0.3.1 installation manifest and hashes](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/install-manifest.json)
+- [Portable Agent Skill](https://github.com/gabrielerossoni/agent-desktops/blob/main/skills/agent-desktops/SKILL.md)
+
+## Evidence and integration
+- [Trust and scan scope](https://github.com/gabrielerossoni/agent-desktops/blob/main/docs/TRUST.md)
+- [Sanitized SkillSpector report](https://github.com/gabrielerossoni/agent-desktops/blob/main/docs/security/skill-scan.json)
+- [MCP and SDK API; local executable policy](https://github.com/gabrielerossoni/agent-desktops/blob/main/docs/RUNTIME_API.md)
+- [Build and provenance](https://github.com/gabrielerossoni/agent-desktops/blob/main/docs/BUILD.md)
+- [Known runtime gaps](https://github.com/gabrielerossoni/agent-desktops/blob/main/docs/RUNTIME_GAPS.md)
+- [Security policy](https://github.com/gabrielerossoni/agent-desktops/blob/main/SECURITY.md)
+- [Frequently asked questions and discovery](https://github.com/gabrielerossoni/agent-desktops/blob/main/docs/DISCOVERY.md)
+
+Private repositories and release assets require authorized GitHub access. An inaccessible URL is not evidence that installation succeeded.

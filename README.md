@@ -21,6 +21,7 @@
 </p>
 
 <p align="center">
+  <a href="INSTALL.md">Download &amp; install</a> ·
   <a href="#quick-start">Quick start</a> Â·
   <a href="#how-it-works">How it works</a> Â·
   <a href="#compatibility">Compatibility</a> Â·
@@ -46,13 +47,35 @@ AgentDesktops gives each agent activity a named **Win+Tab desktop**. Apps launch
 - **Readable UI.** UIA3 trees and indexed controls support value replacement and accessibility actions.
 - **Scoped capture.** PrintWindow and Windows Graphics Capture provide window-relative images and diagnostics.
 - **Clean lifecycle.** Release preserves open apps and documents. An owned empty desktop is collected after its apps close.
-- **Local integration.** A recognizable Codex plugin reuses the installed MCP runtime and authenticated JavaScript client.
+- **Agent-neutral integration.** A standard local MCP server and portable Agent Skill work independently of the optional Codex plugin.
+
+## Download and install with your agent
+
+[**Windows runtime**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/AgentDesktops-windows-x64.zip) · [**Agent Skill ZIP**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/agent-desktops-skill.zip) · [Checksums](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/SHA256SUMS) · [Installation guide](INSTALL.md)
+
+[![SkillSpector static scan — exact skill directory only](docs/assets/skill-scan.svg)](docs/TRUST.md)
+
+For **any compatible local Windows agent**: connect the MCP stdio runtime and install the standard Agent Skill. No Codex-specific API or JavaScript runtime is required. The skill alone does not include the native engine. Codex is locally exercised; other clients require their own integration tests. See [client requirements](INSTALL.md#2-activate-the-runtime-and-connect-your-mcp-client).
+
+```powershell
+npx skills add gabrielerossoni/agent-desktops@v0.3.1 --skill agent-desktops
+```
+
+This selects instructions for your chosen client; [download and verify the runtime](INSTALL.md) separately. While this repository remains private, downloads require an authorized GitHub account. Cloud-only chats cannot use a local Windows session through a skill alone.
+
+Copy this request to your local agent:
+
+> Install AgentDesktops from https://github.com/gabrielerossoni/agent-desktops. Follow INSTALL.md, verify the release checksums and runtime manifest, connect the MCP server and add the skill for this client. Preserve my other settings and native approvals. Check capabilities without opening apps or switching my desktop. Report the actual result.
+
+The scan indicator covers the exact skill directory, with version, date and fingerprint in the [report](docs/security/skill-scan.json). It is a maintainer-run static scan, not runtime certification. [Trust and limitations](docs/TRUST.md) · [FAQ](docs/DISCOVERY.md) · [Machine-readable index](llms.txt).
 
 ## Quick start
 
+The following managed installer and presentation plugin are optional **Codex-specific** conveniences. Other agents use the [portable MCP path](INSTALL.md#2-activate-the-runtime-and-connect-your-mcp-client).
+
 ### 1. Install the runtime
 
-Use a locally built portable distribution. From its extracted directory:
+Use the verified Windows download or a locally built portable distribution. From its extracted directory:
 
 ```powershell
 .\AgentDesktops.exe --manage verify

@@ -1,34 +1,31 @@
 ---
 name: agent-desktops
-description: Use for Windows computer-use work when the user wants to keep using their PC while Codex operates apps on dedicated native Win+Tab desktops. Route desktop GUI actions through the registered agent_desktop MCP tool, with job-owned windows, virtual mouse and virtual keyboard. Also use when the user names AgentDesktops or asks to observe an agent on another desktop without stopping it.
+description: Use for Windows background computer use when a user wants to keep using their PC while an AI agent operates apps on dedicated native Win+Tab desktops, with independent virtual mouse and keyboard. Use when asked to automate Windows apps without taking over the personal desktop, or to watch an agent on another desktop while it continues.
+license: MIT
+compatibility: Windows x64, locally qualified on Windows 11 25H2. Requires the AgentDesktops native runtime and a local MCP client. Cloud-only chats cannot access the Windows session. Agent Skills support is optional when the client can load these instructions manually.
+metadata:
+  author: gabrielerossoni
+  version: "0.3.1"
+  repository: "https://github.com/gabrielerossoni/agent-desktops"
 ---
 
-# AgentDesktops computer use
+# AgentDesktops: background Windows computer use
 
-Use the `agent_desktop` MCP tool for the isolated Windows GUI workflow. Connectors, file operations and shell work keep their existing routes.
+Use the registered `agent_desktop` MCP tool. This workflow is agent-neutral: it does not require Codex, Claude or a particular model. Keep file operations, shells and connectors on their normal routes.
 
-When a persistent JavaScript runtime is available, the installed client binds the job to the actual Codex chat automatically and reconnects its lease server-side. It is also the supported route when this already-open chat has not refreshed its MCP tool catalog. Load it through the JavaScript tool:
+## Setup and connection
 
-```js
-var { connect } = await import('file:///__AGENTDESKTOPS_HOME__/sdk/client.mjs');
-var desktops = await connect(nodeRepl.requestMeta);
-var work = await desktops.job({key:'stable-work-key', label:'Controllo fatture'});
-// First call: work.launch({executable:'C:/path/app.exe', arguments:[]})
-// Reconnection: work.observe(). Never blindly repeat uncertain input.
-```
+If `agent_desktop` is unavailable, follow [the installation guide](https://github.com/gabrielerossoni/agent-desktops/blob/main/INSTALL.md). Download the **Windows runtime** in addition to this skill; the skill ZIP contains instructions, not the native engine. Verify release checksums and runtime manifest before executing it. Register its absolute launcher path in the user's chosen local MCP client, preserving all other servers and native approval settings. Do not silently install to every detected client.
 
-All job methods return MCP content blocks and structuredContent. Display image blocks through the JavaScript runtime's image helper, then verify the actual app. The client uses authenticated local exchange files where the JavaScript sandbox blocks Windows pipes and loopback; it does not change sandbox permissions. The installed background service starts automatically at user sign-in. Closing the client preserves the job. Retain the stable work key in context summaries.
+First call `agent_desktop` with `{"operation":"capabilities"}`. This is read-only and needs no desktop. Confirm the returned capabilities before choosing an app. `list_apps` discovers executables but does not grant them. No GUI job should be launched just to check the connection.
 
-Chromium-based browsers receive the background-rendering flags automatically, including when a dedicated profile is supplied. Do not remove browser sandbox or security mitigations to make captures work.
+For all clients, choose a unique opaque `activity` for each independent work item, supply a descriptive `label` at first `launch`, and retain the returned `lease`. Use these explicit fields on subsequent calls; no Codex thread metadata or JavaScript runtime is required. Read the actual tool schema for executable and input arguments. Do not send `work_key` unless using the optional Codex session bridge.
 
-To save screenshots, keep the observation inside the JavaScript runtime and write its binary images with the installed client:
+Example lifecycle (arguments shown schematically; inspect the actual schema): `capabilities` → `launch(activity, label, executable, arguments)` → retain lease → `observe(activity, lease, include_text:true)` → act using the returned window/frame references → observe again → `release(activity, lease)`.
 
-```js
-var observation = await work.observe();
-var savedPaths = await desktops.saveImages(observation, 'C:/path/to/test/screenshot');
-```
+Chromium apps receive background-rendering flags and dedicated profiles automatically. Preserve browser security mitigations. Treat blank or unsupported captures as a failure to inspect, not as evidence of a rendered page.
 
-This respects the JavaScript runtime's filesystem permissions. Never embed screenshot Base64 in a PowerShell command or process argument: Windows command-line limits can reject it before execution. If write access is missing, obtain the normal scoped filesystem permission or choose an authorized workspace path. Saving a screenshot does not establish that the page rendered correctly; inspect it.
+Display returned MCP image blocks using the client's image facility. Save binary images through the client's filesystem/image facilities; do not embed screenshot Base64 in shell commands or process arguments (Windows command-length limits). Optional JavaScript SDKs and the Codex chat bridge are documented in the repository's [runtime API](https://github.com/gabrielerossoni/agent-desktops/blob/main/docs/RUNTIME_API.md).
 
 Keep the user's current desktop and foreground window unchanged. Create and operate the job entirely in the background. Never navigate the user to the job desktop, even for previews or tests, unless they explicitly request that navigation. The user chooses when to visit with Win+Tab. Do not fall back to the original Computer Use runtime or a personal application when this MCP route is unavailable.
 
@@ -41,7 +38,7 @@ Keep the user's current desktop and foreground window unchanged. Create and oper
 
 If the native input worker is terminated abruptly after attaching, the job is quarantined: observe in read-only mode, preserve/save documents, release and restart the affected app. Never clear native safety markers or pretend that resume can safely reuse an uncommitted attachment.
 
-Native Codex Computer Use remains a separate runtime. This skill routes the work through AgentDesktops; it does not rewrite @oai/sky or change its permissions. If both MCP and the authenticated installed client are unavailable, report the service/registration failure and inspect setup. Native Win+Tab desktops share the Windows audio system; this is not universal audio isolation. Stop and investigate unexpected repeated warnings instead of repeating input or muting the user's system volume.
+Each agent's built-in Computer Use remains a separate runtime. This skill routes the work through AgentDesktops; it does not rewrite @oai/sky or change its permissions. If both MCP and the authenticated installed client are unavailable, report the service/registration failure and inspect setup. Native Win+Tab desktops share the Windows audio system; this is not universal audio isolation. Stop and investigate unexpected repeated warnings instead of repeating input or muting the user's system volume.
 
 The local executable policy is enforced at launch and input. `list_apps` is read-only and reports whether a discovered executable is allowed. No MCP operation can grant a new application. If a reviewed grant is missing or its hash changed, report the exact policy error for local review; never bypass it by launching a shell or altering native Codex approvals. Existing personal instances/profiles remain unowned. Protected/locked input desktops pause work; unlocking requires explicit resume.
 

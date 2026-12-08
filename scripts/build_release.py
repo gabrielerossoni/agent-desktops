@@ -9,7 +9,8 @@ import subprocess
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
-PUBLIC_DOCS={'AGENTDESKTOPS.md','RELEASE.md','BUILD.md','RUNTIME_GAPS.md','PUBLICATION.md','RUNTIME_API.md'}
+NATIVE=Path(os.environ.get('AGENTDESKTOPS_BUILD_NATIVE',ROOT)).resolve()
+PUBLIC_DOCS={'AGENTDESKTOPS.md','RELEASE.md','BUILD.md','RUNTIME_GAPS.md','PUBLICATION.md','RUNTIME_API.md','TRUST.md','DISCOVERY.md'}
 
 
 def included(path,root=ROOT):
@@ -28,9 +29,9 @@ def included(path,root=ROOT):
     return not (path.suffix.lower() in {'.key','.pem','.pfx','.p12','.db','.sqlite','.sqlite3','.log','.pyc','.tmp'} or '.sqlite-' in name)
 
 
-def copy_public(source,destination):
+def copy_public(source,destination,root=ROOT):
     for path in sorted(source.rglob('*')):
-        if included(path):
+        if included(path,root):
             target=destination/path.relative_to(source);target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,target)
 
 
@@ -82,16 +83,29 @@ def archive_file(archive,path,name):
     archive.writestr(info,Path(path).read_bytes(),compresslevel=9)
 
 
+def source_archive_files(root=ROOT):
+    root=Path(root)
+    files=[path for folder in ('crates','vendor','agentdesktops','scripts','skills','sdk','packaging')
+           for path in sorted((root/folder).rglob('*')) if included(path,root)]
+    files.extend(root/name for name in ('Cargo.toml','Cargo.lock','README.md','README.upstream.md','UPSTREAM.json','SOURCE_FILES.sha256.json')
+                 if (root/name).is_file())
+    return files
+
+
 def main():
     own=[]
-    for folder in ('agentdesktops','scripts','sdk','skills','docs','crates','vendor','packaging','bin/agentdesktops','.tools/upstream-runtime/runtime'):
+    for folder in ('agentdesktops','scripts','sdk','skills','docs','crates','vendor','packaging'):
         own.extend(p for p in (ROOT/folder).rglob('*') if included(p)
-                   and (folder!='docs' or p.name in PUBLIC_DOCS or p==ROOT/'docs/assets/banner.png'))
-    own.extend(ROOT/name for name in ('agentdesktops-mcp.py','README.md','README.upstream.md','UPSTREAM.json','SOURCE_FILES.sha256.json','Cargo.toml','Cargo.lock',
+                   and (folder!='docs' or p.name in PUBLIC_DOCS or p==ROOT/'docs/assets/banner.png' or p==ROOT/'docs/assets/skill-scan.svg' or p.parent==ROOT/'docs/security'))
+    own.extend(ROOT/name for name in ('agentdesktops-mcp.py','INSTALL.md','llms.txt','README.md','README.upstream.md','UPSTREAM.json','SOURCE_FILES.sha256.json','Cargo.toml','Cargo.lock',
         '.tools/downloads/VirtualDesktopAccessor.dll','.tools/downloads/python-3.14.10-embed-amd64.zip','target/release/protoinputmultiplex.exe'))
+    own=[p for p in own if p.is_file()]
+    native_inputs=[p for folder in ('bin/agentdesktops','.tools/upstream-runtime/runtime') for p in (NATIVE/folder).rglob('*') if included(p,NATIVE)]
+    native_inputs.extend(NATIVE/name for name in ('.tools/downloads/VirtualDesktopAccessor.dll','target/release/protoinputmultiplex.exe'))
     own=sorted(set(own))
     identity=hashlib.sha256(b''.join(p.relative_to(ROOT).as_posix().encode()+p.read_bytes() for p in own if p.is_file())).hexdigest()[:12]
-    version='0.3.0-'+identity
+    identity=hashlib.sha256((identity+''.join(p.relative_to(NATIVE).as_posix()+hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(native_inputs))).encode()).hexdigest()[:12]
+    version='0.3.1-'+identity
     destination=ROOT/'dist'/('AgentDesktops-'+version)
     if destination.exists():raise RuntimeError('This source snapshot is already packaged; verify/use the existing artifact')
     destination.mkdir(parents=True)
@@ -107,14 +121,17 @@ def main():
     (destination/'scripts').mkdir()
     for file in ('register_codex.py','build_release.py'):
         shutil.copy2(ROOT/'scripts'/file,destination/'scripts'/file)
+    shutil.copy2(ROOT/'scripts/Get-McpConfig.ps1',destination/'Get-McpConfig.ps1')
+    shutil.copy2(ROOT/'INSTALL.md',destination/'INSTALL.md')
+    shutil.copy2(ROOT/'llms.txt',destination/'llms.txt')
     shutil.copy2(ROOT/'scripts/Uninstall.ps1',destination/'Uninstall.ps1')
     shutil.copy2(ROOT/'scripts/CleanupRuntime.ps1',destination/'CleanupRuntime.ps1')
     shutil.copy2(ROOT/'agentdesktops-mcp.py',destination/'agentdesktops-mcp.py')
     runtime=destination/'runtime';runtime.mkdir()
-    shutil.copy2(ROOT/'target/release/protoinputmultiplex.exe',runtime/'protoinputmultiplex.exe')
-    shutil.copy2(ROOT/'.tools/downloads/VirtualDesktopAccessor.dll',runtime/'VirtualDesktopAccessor.dll')
-    copy_public(ROOT/'.tools/upstream-runtime/runtime',runtime/'native')
-    copy_public(ROOT/'bin/agentdesktops',runtime/'guards')
+    shutil.copy2(NATIVE/'target/release/protoinputmultiplex.exe',runtime/'protoinputmultiplex.exe')
+    shutil.copy2(NATIVE/'.tools/downloads/VirtualDesktopAccessor.dll',runtime/'VirtualDesktopAccessor.dll')
+    copy_public(NATIVE/'.tools/upstream-runtime/runtime',runtime/'native',NATIVE)
+    copy_public(NATIVE/'bin/agentdesktops',runtime/'guards',NATIVE)
     notices=destination/'notices';notices.mkdir()
     for path in [*ROOT.glob('LICENSE*'),ROOT/'UPSTREAM.json',ROOT/'THIRD_PARTY_NOTICES.md',ROOT/'vendor/minhook-1.3.4/LICENSE.txt',ROOT/'packaging/native-dependencies.json']:
         if path.is_file():shutil.copy2(path,notices/(path.name if 'minhook' not in str(path) else 'MinHook-LICENSE.txt'))
@@ -125,15 +142,14 @@ def main():
     (destination/'docs').mkdir()
     for name in sorted(PUBLIC_DOCS):
         if (ROOT/'docs'/name).is_file():shutil.copy2(ROOT/'docs'/name,destination/'docs'/name)
+    shutil.copytree(ROOT/'docs/security',destination/'docs/security')
+    (destination/'docs/assets').mkdir(exist_ok=True)
+    shutil.copy2(ROOT/'docs/assets/skill-scan.svg',destination/'docs/assets/skill-scan.svg')
     if (ROOT/'docs/assets/banner.png').is_file():
-        (destination/'docs/assets').mkdir();shutil.copy2(ROOT/'docs/assets/banner.png',destination/'docs/assets/banner.png')
+        (destination/'docs/assets').mkdir(exist_ok=True);shutil.copy2(ROOT/'docs/assets/banner.png',destination/'docs/assets/banner.png')
     # Corresponding source, without caches, profiles, credentials or Git metadata.
     with zipfile.ZipFile(destination/'corresponding-source.zip','w',zipfile.ZIP_DEFLATED) as source:
-        for folder in ('crates','vendor','agentdesktops','scripts','skills','sdk','packaging'):
-            for path in sorted((ROOT/folder).rglob('*')):
-                if included(path):archive_file(source,path,path.relative_to(ROOT))
-        for name in ('Cargo.toml','Cargo.lock','README.md','README.upstream.md','UPSTREAM.json','SOURCE_FILES.sha256.json'):
-            if (ROOT/name).is_file():archive_file(source,ROOT/name,name)
+        for path in source_archive_files():archive_file(source,path,path.relative_to(ROOT))
     manifest={'schema':1,'version':version,'files':{p.relative_to(destination).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(destination.rglob('*')) if p.is_file()}}
     (destination/'release-manifest.json').write_text(json.dumps(manifest,indent=2))
     with zipfile.ZipFile(str(destination)+'.zip','w',zipfile.ZIP_DEFLATED) as output:

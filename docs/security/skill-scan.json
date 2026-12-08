@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "scanner": "SkillSpector",
+  "scanner_version": "2.13.8",
+  "mode": "static --no-llm",
+  "scanned_at": "2026-12-08T00:38:09.548077+00:00",
+  "scope": "skills/agent-desktops",
+  "fingerprint_sha256": "0f7b8836433e7f6e10bfcdaf0c0fdba06b9bf6f69d6977bd24e4d7de783c7564",
+  "status": "clean",
+  "complete": true,
+  "issues_by_severity": {},
+  "maintainer_run": true,
+  "limitations": "Only the skill directory; excludes runtime, dependencies, client behavior and future downloads. Not certification."
+}
