@@ -1,4 +1,4 @@
-# AgentDesktops for Codex · 0.3.1
+# AgentDesktops for Codex · 0.3.2
 
 This small local plugin adds a named card, a generated blue desktop icon, composer artwork, Italian starter prompts and a background desktop skill. It reuses the separately installed AgentDesktops runtime and existing MCP registration; it contains no broker, lifecycle hooks, credentials, app grants or duplicate MCP configuration.
 
@@ -19,4 +19,4 @@ Official format references: [plugin packaging](https://developers.openai.com/plu
 
 After updating this source checkout, run `codex plugin add agent-desktops@agent-desktops-local` again. Codex installs the declared version in its own cache; reopen the app if an existing catalog has not refreshed. `codex plugin list --marketplace agent-desktops-local` reports the installed version and enabled state.
 
-Plugin **0.3.1** contains the current branding and listing copy. The runtime remains the separately versioned **0.3** installation. Its stable launcher, local app grants, profiles and activity state are independent of this presentation package.
+Plugin **0.3.2** contains the current branding and listing copy. The runtime remains the separately versioned **0.3** installation. Its stable launcher, local app grants, profiles and activity state are independent of this presentation package.
