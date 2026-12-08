@@ -8,10 +8,16 @@
 <p align="center">Background GUI automation on native Windows virtual desktops,<br>with a dedicated virtual mouse and keyboard for each activity.</p>
 
 <p align="center">
-  <a href="https://github.com/gabrielerossoni/agent-desktops/actions/workflows/agentdesktops.yml"><img src="https://github.com/gabrielerossoni/agent-desktops/actions/workflows/agentdesktops.yml/badge.svg?branch=main" alt="AgentDesktops checks"></a>
-  <img src="https://img.shields.io/badge/platform-Windows_11-168BFF" alt="Windows 11">
-  <img src="https://img.shields.io/badge/Codex_plugin-0.3.1-168BFF" alt="Codex plugin 0.3.1">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-168BFF" alt="MIT license"></a>
+  <a href="#compatibility"><img src="docs/assets/stack/windows.svg" width="56" height="56" alt="Windows" title="Native Windows desktops"></a>&nbsp;
+  <a href="docs/BUILD.md"><img src="docs/assets/stack/rust.svg" width="56" height="56" alt="Rust" title="Native Rust engine"></a>&nbsp;
+  <a href="docs/BUILD.md"><img src="docs/assets/stack/python.svg" width="56" height="56" alt="Python" title="Python broker"></a>&nbsp;
+  <a href="docs/RUNTIME_API.md"><img src="docs/assets/stack/nodejs.svg" width="56" height="56" alt="Node.js" title="JavaScript client and adapters"></a>&nbsp;
+  <a href="codex-plugin/README.md"><img src="docs/assets/stack/mcp.svg" width="56" height="56" alt="Model Context Protocol" title="Codex and MCP integration"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/gabrielerossoni/agent-desktops/actions/workflows/agentdesktops.yml"><img src="https://github.com/gabrielerossoni/agent-desktops/actions/workflows/agentdesktops.yml/badge.svg?branch=main" alt="AgentDesktops checks"></a><br>
+  <sub>Windows 11 &nbsp;·&nbsp; <a href="codex-plugin/README.md">Codex plugin 0.3.1</a> &nbsp;·&nbsp; <a href="LICENSE">MIT license</a></sub>
 </p>
 
 <p align="center">
