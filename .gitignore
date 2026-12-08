@@ -55,3 +55,6 @@ node_modules/
 !/docs/assets/
 /docs/assets/*
 !/docs/assets/banner.png
+
+# Reviewed local README logos and their provenance.
+!/docs/assets/stack/
