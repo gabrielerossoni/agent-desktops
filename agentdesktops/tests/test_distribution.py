@@ -10,11 +10,21 @@ from agentdesktops.tests.test_release import fixture
 from scripts.package_downloads import package
 from scripts.check_skill_evidence import check
 from agentdesktops.release import activate, uninstall
+from unittest.mock import patch
+from agentdesktops import server
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 class DistributionTests(unittest.TestCase):
+    def test_generic_mailbox_uses_installed_metadata_without_codex_paths(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);(root/'sdk').mkdir()
+            exchange=root/'state/exchange'
+            (root/'sdk/runtime.json').write_text(json.dumps({'exchangeDir':str(exchange)}))
+            with patch.object(server,'ROOT',root),patch.dict('os.environ',{'AGENTDESKTOPS_EXCHANGE_DIR':''}):
+                self.assertEqual(server.mailbox_directory(),exchange)
+
     def test_source_archive_filter_uses_its_explicit_root(self):
         from scripts.build_release import source_archive_files
         with tempfile.TemporaryDirectory() as temporary:

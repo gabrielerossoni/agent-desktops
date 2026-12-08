@@ -22,6 +22,14 @@ IDENTITY = hashlib.sha256(str(DATA.resolve()).lower().encode()).hexdigest()[:20]
 ADDRESS = r"\\.\pipe\AgentDesktops-" + IDENTITY
 
 
+def mailbox_directory():
+    override=os.environ.get('AGENTDESKTOPS_EXCHANGE_DIR')
+    if override:return Path(override)
+    metadata=ROOT/'sdk/runtime.json'
+    if metadata.is_file():return Path(json.loads(metadata.read_text(encoding='utf-8'))['exchangeDir'])
+    return Path.home()/'Documents/Codex/.agentdesktops-exchange'/IDENTITY
+
+
 @contextmanager
 def startup_interlock(require_current=False):
     if not (ROOT/'release-layout.json').exists():
@@ -166,7 +174,7 @@ def daemon():
             broker = Broker(data_dir=DATA)
             listener = Listener(ADDRESS, family="AF_PIPE", authkey=key())
         from .mailbox import Mailbox
-        mailbox = Mailbox(Path(os.environ.get('AGENTDESKTOPS_EXCHANGE_DIR') or Path.home() / 'Documents/Codex/.agentdesktops-exchange' / IDENTITY), key(),
+        mailbox = Mailbox(mailbox_directory(), key(),
                           lambda request: rpc(request, lambda args: broker.dispatch(session_arguments(args, broker, key()))))
         mailbox.start()
 
