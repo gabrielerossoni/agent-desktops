@@ -56,7 +56,7 @@ class DistributionTests(unittest.TestCase):
             one=fixture(base,'0.2.0-one'); two=fixture(base,'0.2.0-two')
             first=activate(one,root,home,integration='mcp')
             self.assertFalse(first['client_settings_changed'])
-            self.assertEqual(first['mcpServers']['agent-desktops']['command'],str(root/'AgentDesktops.exe'))
+            self.assertEqual(Path(first['mcpServers']['agent-desktops']['command']).resolve(),(root/'AgentDesktops.exe').resolve())
             activate(two,root,home,integration='mcp')
             journal=json.loads((root/'installation.json').read_text())
             self.assertEqual(journal['previous_version'],'0.2.0-one')
