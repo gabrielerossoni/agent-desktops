@@ -6,7 +6,7 @@
 - [Overview and compatibility](https://github.com/gabrielerossoni/agent-desktops/blob/main/README.md)
 - [Install with any compatible local agent](https://github.com/gabrielerossoni/agent-desktops/blob/main/INSTALL.md)
 - [Versioned downloads](https://github.com/gabrielerossoni/agent-desktops/releases)
-- [v0.3.1 installation manifest and hashes](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/install-manifest.json)
+- [v0.3.2 installation manifest and hashes](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.2/install-manifest.json)
 - [Portable Agent Skill](https://github.com/gabrielerossoni/agent-desktops/blob/main/skills/agent-desktops/SKILL.md)
 
 ## Evidence and integration

@@ -4,7 +4,7 @@ AgentDesktops is an **experimental Windows x64 runtime** for background GUI auto
 
 ## Downloads
 
-[Open releases](https://github.com/gabrielerossoni/agent-desktops/releases) · [Windows runtime v0.3.1](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/AgentDesktops-windows-x64.zip) · [Agent Skill v0.3.1](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/agent-desktops-skill.zip) · [SHA256SUMS](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/SHA256SUMS) · [Machine-readable install manifest](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.1/install-manifest.json)
+[Open releases](https://github.com/gabrielerossoni/agent-desktops/releases) · [Windows runtime v0.3.2](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.2/AgentDesktops-windows-x64.zip) · [Agent Skill v0.3.2](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.2/agent-desktops-skill.zip) · [SHA256SUMS](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.2/SHA256SUMS) · [Machine-readable install manifest](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.2/install-manifest.json)
 
 While the repository is private, these require an authorized GitHub account. A 404 may mean you lack access; never invent a successful download. The links become available to everyone only after public publication. Releases are experimental, not universal app compatibility certification.
 
@@ -74,7 +74,7 @@ Example generated configuration (replace the paths with your actual directory):
 For clients supported by the [open Skills CLI](https://github.com/vercel-labs/skills), install the selected skill to the agents you choose:
 
 ```powershell
-npx skills add gabrielerossoni/agent-desktops@v0.3.1 --skill agent-desktops
+npx skills add gabrielerossoni/agent-desktops@v0.3.2 --skill agent-desktops
 ```
 
 Review the CLI's agent selection and security results. This installs instructions; it does not install or register the native runtime. Do not disable audits to force installation. The public-repository command requires public publication (or working private-repository authentication).

@@ -1,8 +1,14 @@
-# Runtime locale AgentDesktops 0.3.1
+# Runtime locale AgentDesktops 0.3.2
 
 Questa versione è destinata al PC Windows 11 25H2 build 26200.9711 qualificato. Il percorso GUI è AgentDesktops tramite skill e MCP/client autenticato; non sostituisce i binari interni di Computer Use. Non modifica modelli, permessi, fiducia degli hook o altre integrazioni.
 
 La 0.3 aggiunge UIA3, cattura WGC/PrintWindow isolata, riferimenti freschi a finestre ed elementi, policy applicazioni con hash e adattatori window/ComputerDriver. Le applicazioni esterne richiedono un'autorizzazione locale esplicita: vedere [RUNTIME_API.md](RUNTIME_API.md). La policy non importa le approvazioni del runtime originale. Gli aggiornamenti dell'app autorizzata cambiano hash e richiedono una nuova verifica.
+
+## Virtual pointer appearance (0.3.2)
+
+Activities now use native Windows cursor artwork with a blue accent and the existing GPU/GDI renderer. The work title stays in the activity banner instead of covering controls beside the pointer. Virtual input, leases, keyboard focus policy and observation through Win+Tab retain their existing behavior.
+
+This visual profile keeps application cursor observation disabled; enabling that optional observer needs separate lifecycle qualification. Owned-target acceptance covers visible native cursor rendering, acknowledged text input, pause/resume, cleanup and zero global input/navigation calls. A user changing desktops while watching is permitted and does not invalidate the test.
 
 ## Client-neutral MCP installation (0.3.1)
 

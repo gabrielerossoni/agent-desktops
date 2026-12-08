@@ -105,7 +105,7 @@ def main():
     own=sorted(set(own))
     identity=hashlib.sha256(b''.join(p.relative_to(ROOT).as_posix().encode()+p.read_bytes() for p in own if p.is_file())).hexdigest()[:12]
     identity=hashlib.sha256((identity+''.join(p.relative_to(NATIVE).as_posix()+hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(native_inputs))).encode()).hexdigest()[:12]
-    version='0.3.1-'+identity
+    version='0.3.2-'+identity
     destination=ROOT/'dist'/('AgentDesktops-'+version)
     if destination.exists():raise RuntimeError('This source snapshot is already packaged; verify/use the existing artifact')
     destination.mkdir(parents=True)
