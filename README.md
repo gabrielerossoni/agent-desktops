@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="codex-plugin/plugins/agent-desktops/assets/icon.png" width="128" alt="AgentDesktops — layered blue desktop windows and a white pointer">
+  <img src="codex-plugin/plugins/agent-desktops/assets/icon.png?v=0.3.2" width="128" alt="AgentDesktops — layered blue desktop windows and a white pointer">
 </p>
 
 <h1 align="center">AgentDesktops</h1>
@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://github.com/gabrielerossoni/agent-desktops/actions/workflows/agentdesktops.yml"><img src="https://github.com/gabrielerossoni/agent-desktops/actions/workflows/agentdesktops.yml/badge.svg?branch=main" alt="AgentDesktops checks"></a><br>
-  <sub>Windows 11 &nbsp;·&nbsp; <a href="codex-plugin/README.md">Codex plugin 0.3.1</a> &nbsp;·&nbsp; <a href="LICENSE">MIT license</a></sub>
+  <sub>Windows 11 &nbsp;·&nbsp; <a href="codex-plugin/README.md">Codex plugin 0.3.2</a> &nbsp;·&nbsp; <a href="LICENSE">MIT license</a></sub>
 </p>
 
 <p align="center">

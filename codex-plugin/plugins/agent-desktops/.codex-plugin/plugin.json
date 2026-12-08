@@ -1,6 +1,6 @@
 {
   "name": "agent-desktops",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Native Win+Tab desktops for background agent work, using the existing AgentDesktops runtime.",
   "author": {
     "name": "gabrielerossoni",
