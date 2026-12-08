@@ -43,8 +43,21 @@ After preparing those dependencies:
 python scripts/build_release.py
 ```
 
-The versioned `dist` archive contains Python and the native components, provenance and notices; it excludes private runtime state. Install it following [RELEASE.md](RELEASE.md). The skill source contains `__AGENTDESKTOPS_HOME__`; installation replaces it with the actual installation path. `sdk/runtime.json` is generated locally and never committed.
+The versioned `dist` archive contains Python and the native components, provenance and notices; it excludes private runtime state. Install it following [RELEASE.md](RELEASE.md). The skill is agent-neutral and connects through MCP; the Codex installer remains optional. `sdk/runtime.json` is generated locally and never committed.
 
 The helper build is offline once its locked crates are cached. For the first cache fill, use the same private Cargo/Rustup environment and `cargo fetch --locked`. `build-uia.ps1 -ToolsRoot <tools> -TargetDir <target>` supports isolated qualification; `AGENTDESKTOPS_BUILD_TOOLS` selects the package compiler/Python cache without changing source paths. Packaging rejects linked files and common credential/profile/database artifacts, and verifies the embedded Python SHA. Manifests do not replace publisher signing.
 
 Live tests use controlled apps/desktops and require local GUI authorization. Do not run them automatically on a shared runner or user desktop. The normal workflow never navigates the user's current desktop. See [RUNTIME_GAPS.md](RUNTIME_GAPS.md) for what remains before general runtime parity.
+
+## User-facing downloads
+
+After packaging the runtime and scanning the final skill directory, build release attachments:
+
+```powershell
+python scripts/check_skill_evidence.py
+python -m scripts.package_downloads --runtime dist/AgentDesktops-<version> --output dist/downloads --tag v0.3.1
+```
+
+This creates a runtime ZIP, a small standard Agent Skill ZIP, a machine-readable install manifest and SHA256SUMS. Existing output assets are never overwritten. Only manifest-listed runtime files are included; local state and extra files are excluded. The scan evidence must match the exact shipped skill bytes.
+
+For an isolated source worktree, `AGENTDESKTOPS_BUILD_TOOLS` selects an existing compiler/cache directory and `AGENTDESKTOPS_BUILD_NATIVE` selects a prepared native-assets checkout. Native assets must be built from matching native source and Cargo.lock before packaging. The latter is a build-time override only; it never changes the installed runtime.

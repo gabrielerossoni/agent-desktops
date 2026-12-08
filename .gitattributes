@@ -1,2 +1,4 @@
 # Preserve upstream notice bytes and their recorded SHA-256 provenance across clones.
 packaging/licenses/** -text
+# Static scan evidence and skill ZIPs refer to these exact bytes, on every OS.
+skills/agent-desktops/** -text

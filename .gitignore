@@ -58,3 +58,9 @@ node_modules/
 
 # Reviewed local README logos and their provenance.
 !/docs/assets/stack/
+
+# Curated distribution and scan evidence.
+!/docs/security/
+!/docs/DISCOVERY.md
+!/docs/TRUST.md
+!/docs/assets/skill-scan.svg

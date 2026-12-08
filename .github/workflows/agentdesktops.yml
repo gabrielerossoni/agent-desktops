@@ -66,5 +66,7 @@ jobs:
           python-version: '3.12'
       - name: Check publication boundaries and plugin assets
         run: python scripts/check_repository.py
+      - name: Check skill scan evidence freshness
+        run: python scripts/check_skill_evidence.py
       - name: Scan complete Git history for secrets
         run: python scripts/check_secrets.py
