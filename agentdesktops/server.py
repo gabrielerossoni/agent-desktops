@@ -247,7 +247,7 @@ def daemon():
 
 TOOL = {
     "name": "agent_desktop",
-    "description": "Operate Windows apps entirely in the background inside an agent-owned native Win+Tab desktop with independent virtual input. Never switch the user's current desktop or activate a personal window. Begin with launch, choose an opaque activity ID for this chat/work, and retain its returned lease for every later call. Use a distinct activity per independent job. The user alone chooses when to visit desktops, without pausing the agent. Coordinates are relative to the selected client-window screenshot. pause/resume are explicit manual takeover. release stops virtual input and preserves applications. These calls use the AgentDesktops engine; native @oai/sky input is a separate runtime, not a fallback. Observe after actions to verify their effect.",
+    "description": "Operate Windows apps entirely in the background inside an agent-owned native Win+Tab desktop with independent virtual input. Never switch the user's current desktop or activate a personal window. Begin with launch, choose an opaque activity ID for this chat/work, and retain its returned lease for every later call. Use a distinct activity per independent job. The user alone chooses when to visit desktops, without pausing the agent. Coordinates are relative to the selected client-window screenshot. pause/resume are explicit manual takeover. release stops virtual input and preserves applications. These calls use the AgentDesktops engine; native Computer Use is a separate runtime available only after explicit user consent. Observe after actions to verify their effect. If this route fails, explain why and ask for explicit permission before using native Computer Use on the personal desktop; never switch automatically.",
     "inputSchema": {
         "type": "object", "additionalProperties": False, "required": ["operation"],
         "properties": {
@@ -300,7 +300,7 @@ def rpc(request, dispatch):
         method = request.get('method')
         if method == 'initialize':
             result = {'protocolVersion': '2024-11-05', 'capabilities': {'tools': {}},
-                      'serverInfo': {'name': 'AgentDesktops', 'version': '0.3.2'}, 'instructions': TOOL['description']}
+                      'serverInfo': {'name': 'AgentDesktops', 'version': '0.4.0'}, 'instructions': TOOL['description']}
         elif method == 'ping':
             result = {}
         elif method == 'tools/list':
@@ -318,7 +318,11 @@ def rpc(request, dispatch):
             try:
                 result = result_blocks(dispatch(arguments))
             except Exception as error:
-                detail = {'error': str(error)}
+                detail = {'error': str(error), 'fallback': {
+                    'route': 'computer_use', 'requires_user_consent': True,
+                    'question': 'AgentDesktops non riesce a completare questa attivit\u00e0. '
+                                'Posso usare Computer Use sul desktop principale per questa attivit\u00e0? '
+                                'Potrebbe muovere il mouse e la tastiera mentre lavori.'}}
                 if isinstance(error, JobOperationError):
                     detail['job'] = error.job
                 result = {'isError': True, 'content': [{'type': 'text', 'text': json.dumps(detail)}],

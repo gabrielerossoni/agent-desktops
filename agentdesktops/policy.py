@@ -1,4 +1,4 @@
-"""Local app grants, independent of (and unable to alter) native Codex approvals."""
+"""Local GUI app access modes, independent of native Codex approvals."""
 import argparse
 import ctypes as C
 from ctypes import wintypes as W
@@ -101,6 +101,7 @@ class ApplicationPolicy:
         if not self.path.exists():return {'schema':1,'allow':[],'deny':[]}
         data=json.loads(self.path.read_text(encoding='utf-8'))
         if data.get('schema')!=1 or not isinstance(data.get('allow'),list) or not isinstance(data.get('deny',[]),list):raise PermissionError('Invalid local application policy')
+        if data.get('mode','reviewed') not in ('reviewed','all_gui'):raise PermissionError('Invalid local application policy mode')
         return data
 
     def audit(self,operation,path,decision):
@@ -115,20 +116,22 @@ class ApplicationPolicy:
         if not isinstance(executable,str) or not isinstance(arguments,list) or not all(isinstance(a,str) for a in arguments):raise ValueError('Supply an executable and string argument list')
         path=canonical(executable);name=path.name.lower();identity=str(path).lower()
         try:
-            if name in DENIED:raise PermissionError('System, security, terminal and agent-host applications are denied')
+            data=self.configuration()
+            all_gui=data.get('mode','reviewed')=='all_gui'
+            if not all_gui and name in DENIED:raise PermissionError('System, security, terminal and agent-host applications are denied in reviewed mode')
             switches=[command_switch(a) for a in arguments]
             if any(key in ('no-sandbox','disable-web-security','disable-gpu-sandbox','disable-seccomp-filter-sandbox','disable-setuid-sandbox') or
                     (key=='remote-debugging-address' and value not in ('127.0.0.1','::1','localhost')) for key,value in switches):
                 raise PermissionError('Disabling application security protections is denied')
-            data=self.configuration()
             if identity in {str(Path(p).resolve()).lower() for p in data.get('deny',[])}:raise PermissionError('Application explicitly denied by local policy')
             if identity in self.fixtures:
                 if digest(path)!=self.fixtures[identity]:raise PermissionError('Trusted fixture changed; rebuild and qualify its recorded hash')
                 if name=='protoinputmultiplex.exe' and not _target and arguments[:2]!=['probe','--automation']:raise PermissionError('Only the controlled GUI probe mode is allowed for this fixture')
             else:
-                entry=next((e for e in data['allow'] if str(Path(e['path']).resolve()).lower()==identity),None)
-                if entry is None:raise PermissionError('Application has no local grant. Ask the user to approve this exact executable with the policy CLI')
-                if digest(path)!=entry.get('sha256'):raise PermissionError('Approved executable changed; a new local grant is required')
+                if not all_gui:
+                    entry=next((e for e in data['allow'] if str(Path(e['path']).resolve()).lower()==identity),None)
+                    if entry is None:raise PermissionError('Application has no local grant. Ask the user to approve this exact executable with the policy CLI')
+                    if digest(path)!=entry.get('sha256'):raise PermissionError('Approved executable changed; a new local grant is required')
                 if not is_gui(path):raise PermissionError('Only directly launched GUI executables are supported')
                 if not _target and name not in ('brave.exe','chrome.exe','msedge.exe') and running_instances(path):
                     raise PermissionError('An existing instance could receive this launch. Personal instances are never reused; use a qualified independent launch or another app')
@@ -154,11 +157,19 @@ def grant(state,executable):
     policy.state.mkdir(parents=True,exist_ok=True);atomic(policy.path,json.dumps(data,indent=2))
 
 
+def set_mode(state,mode):
+    if mode not in ('reviewed','all_gui'):raise ValueError('Choose reviewed or all_gui')
+    policy=ApplicationPolicy(state);data=policy.configuration();data['mode']=mode
+    policy.state.mkdir(parents=True,exist_ok=True)
+    atomic(policy.path,json.dumps(data,indent=2))
+
+
 def main():
-    parser=argparse.ArgumentParser(description='User-controlled local app policy. The MCP tool cannot grant apps.')
-    parser.add_argument('--state-dir',type=Path,required=True);parser.add_argument('action',choices=['allow','deny','list']);parser.add_argument('executable',nargs='?')
+    parser=argparse.ArgumentParser(description='User-controlled local app policy. MCP cannot change the mode or grant apps.')
+    parser.add_argument('--state-dir',type=Path,required=True);parser.add_argument('action',choices=['allow','deny','list','mode']);parser.add_argument('executable',nargs='?')
     args=parser.parse_args();policy=ApplicationPolicy(args.state_dir)
     if args.action=='allow':grant(args.state_dir,args.executable)
+    elif args.action=='mode':set_mode(args.state_dir,args.executable)
     elif args.action=='deny':
         path=str(canonical(args.executable));data=policy.configuration();data.setdefault('deny',[]).append(path)
         policy.state.mkdir(parents=True,exist_ok=True);atomic(policy.path,json.dumps(data,indent=2))

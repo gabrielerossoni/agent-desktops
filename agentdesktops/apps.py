@@ -30,9 +30,10 @@ def discover(policy):
     for path in paths[:1024]:
         try:
             path=path.resolve(strict=True);identity=str(path).lower()
-            if identity in seen or path.suffix.lower()!='.exe' or path.name.lower() in DENIED or not is_gui(path):continue
+            all_gui=config.get('mode','reviewed')=='all_gui'
+            if identity in seen or path.suffix.lower()!='.exe' or (not all_gui and path.name.lower() in DENIED) or not is_gui(path):continue
             seen.add(identity)
-            approved=identity not in denied and identity in allowed and digest(path)==allowed[identity]
+            approved=identity not in denied and (all_gui or (identity in allowed and digest(path)==allowed[identity]))
             result.append({'id':str(path),'displayName':path.stem,'allowed':approved,
                 'launch_kind':'guarded-executable','windows':[]})
         except (OSError,ValueError):continue
