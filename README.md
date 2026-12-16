@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://github.com/gabrielerossoni/agent-desktops/actions/workflows/agentdesktops.yml"><img src="docs/assets/ci-checks.svg" alt="CI checks - open current GitHub Actions results"></a><br>
-  <sub>Windows 11 &nbsp;&middot;&nbsp; <a href="codex-plugin/README.md">Codex plugin 0.3.2</a> &nbsp;&middot;&nbsp; <a href="LICENSE">MIT license</a></sub>
+  <sub>Windows 11 &nbsp;&middot;&nbsp; <a href="codex-plugin/README.md">Codex plugin 0.4.0</a> &nbsp;&middot;&nbsp; <a href="LICENSE">MIT license</a></sub>
 </p>
 
 <p align="center">
@@ -51,14 +51,14 @@ AgentDesktops gives each agent activity a named **Win+Tab desktop**. Apps launch
 
 ## Download and install with your agent
 
-[**Windows runtime**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.2/AgentDesktops-windows-x64.zip) &middot; [**Agent Skill ZIP**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.2/agent-desktops-skill.zip) &middot; [Checksums](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.3.2/SHA256SUMS) &middot; [Installation guide](INSTALL.md)
+[**Windows runtime**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.0/AgentDesktops-windows-x64.zip) &middot; [**Agent Skill ZIP**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.0/agent-desktops-skill.zip) &middot; [Checksums](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.0/SHA256SUMS) &middot; [Installation guide](INSTALL.md)
 
 [![SkillSpector static scan — exact skill directory only](docs/assets/skill-scan.svg)](docs/TRUST.md)
 
 For **any compatible local Windows agent**: connect the MCP stdio runtime and install the standard Agent Skill. No Codex-specific API or JavaScript runtime is required. The skill alone does not include the native engine. Codex is locally exercised; other clients require their own integration tests. See [client requirements](INSTALL.md#2-activate-the-runtime-and-connect-your-mcp-client).
 
 ```powershell
-npx skills add gabrielerossoni/agent-desktops@v0.3.2 --skill agent-desktops
+npx skills add gabrielerossoni/agent-desktops@v0.4.0 --skill agent-desktops
 ```
 
 This selects instructions for your chosen client; [download and verify the runtime](INSTALL.md) separately. While this repository remains private, downloads require an authorized GitHub account. Cloud-only chats cannot use a local Windows session through a skill alone.
@@ -103,7 +103,7 @@ Work in the background and keep my current desktop unchanged.
 Observe the app before acting, and verify the result afterward.
 ```
 
-External apps need a reviewed, exact-executable grant in the [local app policy](docs/RUNTIME_API.md#local-application-grants). A changed executable hash requires a new grant. Personal browser profiles and existing app instances remain unowned.
+The [local app policy](docs/RUNTIME_API.md#local-application-grants) supports `all_gui` access without per-executable hash grants, including app updates. Explicit denies and owned-window/session boundaries still apply. If an app cannot be isolated or observed, the agent asks for permission before using native Computer Use on the personal desktop.
 
 ## How it works
 

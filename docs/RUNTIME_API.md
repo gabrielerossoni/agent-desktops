@@ -1,6 +1,6 @@
 # Scoped runtime API (0.3)
 
-Use the installed `agent_desktop` MCP tool or the authenticated JavaScript client. Keep one stable work key per independent activity. Never use global input as a fallback.
+Use the installed `agent_desktop` MCP tool or the authenticated JavaScript client. Keep one stable work key per independent activity. If this route fails, explain the reason and ask for explicit permission before native Computer Use controls the personal desktop. Wait for an affirmative answer for this activity, then pause/release virtual input first.
 
 ```js
 const {connect} = await import('file:///C:/Users/YOU/AppData/Local/AgentDesktops/sdk/client.mjs');
@@ -39,7 +39,13 @@ This structural API is qualified against OpenAI 7.33.0. It is not a loader for t
 
 ## Local application grants
 
-An agent cannot grant itself access. From a trusted local shell, review an executable then pin its current bytes:
+The user selects local access. Existing policies remain in `reviewed` mode unless changed explicitly. To allow ordinary GUI executables, including newly installed/updated apps, without per-file grants:
+
+```powershell
+python -m agentdesktops.policy --state-dir "$env:LOCALAPPDATA/AgentDesktops/state" mode all_gui
+```
+
+This keeps explicit denies and any saved grants. `mode reviewed` restores exact-hash enforcement. No MCP operation changes this policy. Use `allow` to pin an executable in reviewed mode, `deny` for an explicit exclusion, and `list` to inspect the local policy:
 
 ```powershell
 python -m agentdesktops.policy --state-dir "$env:LOCALAPPDATA/AgentDesktops/state" allow 'C:/path/to/app.exe'
@@ -47,7 +53,11 @@ python -m agentdesktops.policy --state-dir "$env:LOCALAPPDATA/AgentDesktops/stat
 python -m agentdesktops.policy --state-dir "$env:LOCALAPPDATA/AgentDesktops/state" deny 'C:/path/to/app.exe'
 ```
 
-Use the bundled `versions/<active>/python/python.exe` from an installation if Python is unavailable, with the working directory set to that version. Updating an app changes its hash and requires a new reviewed grant. Denies win. Terminal/system/agent-host apps, elevated/UIAccess/cross-session targets, reused non-browser instances and security-disabling launch switches are rejected. Browser profiles are job-private; an existing unowned profile is preserved and refused.
+If Python is unavailable, use bundled `versions/<active>/python/python.exe` from that version's working directory. In `all_gui`, executable updates do not need new grants; in `reviewed`, changed hashes require review. Trusted internal fixtures remain tied to their manifests in both modes. Explicit denies win. GUI executable validation, guarded launch, owned windows, same-session/non-elevated targets, private browser profiles and refusal to reuse personal instances remain enforced. App-wide access is not a guarantee of technical compatibility: packaged activation, secure/elevated windows and some capture providers cannot be isolated by this runtime.
+
+## Consent-based Computer Use fallback
+
+On a real AgentDesktops failure, the MCP error contains `fallback.route=computer_use`, `requires_user_consent=true` and a proposed question. These fields are instructions, not an automatic switch. The installed skill and Codex instructions require the agent to explain why it failed and ask whether Computer Use may move the physical mouse/keyboard on the personal desktop for the current activity. Silence or another activity's approval does not count. After affirmative consent, pause/release virtual input and follow the installed Computer Use skill and native approvals. If declined, stop with the blocker. Explicit application denies must be explained, never silently circumvented.
 
 ## Lifecycle
 

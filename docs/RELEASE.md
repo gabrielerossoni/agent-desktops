@@ -1,8 +1,12 @@
-# Runtime locale AgentDesktops 0.3.2
+# Runtime locale AgentDesktops 0.4.0
 
 Questa versione è destinata al PC Windows 11 25H2 build 26200.9711 qualificato. Il percorso GUI è AgentDesktops tramite skill e MCP/client autenticato; non sostituisce i binari interni di Computer Use. Non modifica modelli, permessi, fiducia degli hook o altre integrazioni.
 
-La 0.3 aggiunge UIA3, cattura WGC/PrintWindow isolata, riferimenti freschi a finestre ed elementi, policy applicazioni con hash e adattatori window/ComputerDriver. Le applicazioni esterne richiedono un'autorizzazione locale esplicita: vedere [RUNTIME_API.md](RUNTIME_API.md). La policy non importa le approvazioni del runtime originale. Gli aggiornamenti dell'app autorizzata cambiano hash e richiedono una nuova verifica.
+La 0.3 aggiunge UIA3, cattura WGC/PrintWindow isolata, riferimenti freschi a finestre ed elementi, policy applicazioni con hash e adattatori window/ComputerDriver. La policy locale supporta accesso a tutte le app GUI oppure grant per eseguibile: vedere [RUNTIME_API.md](RUNTIME_API.md). La policy non importa le approvazioni del runtime originale. In modalità reviewed, gli aggiornamenti cambiano hash e richiedono una nuova verifica; all_gui accetta gli aggiornamenti senza grant individuali.
+
+## App access and consent-based fallback (0.4.0)
+
+The local `all_gui` mode allows ordinary GUI apps and their updates without individual hash grants, while retaining explicit denies and technical isolation checks. Existing reviewed policies remain compatible. The MCP tool reports the active mode and supplies a user-consent question when an operation fails. The skill and Codex routing instructions require affirmative consent before native Computer Use operates the personal desktop; no automatic input fallback is implemented.
 
 ## Virtual pointer appearance (0.3.2)
 

@@ -395,10 +395,11 @@ class Broker:
     def dispatch(self, arguments):
         operation = arguments.get("operation")
         if operation=='capabilities':
-            return {'protocol':'AgentDesktops','version':'0.3.2','background':True,'native_runtime_replacement':False,
+            return {'protocol':'AgentDesktops','version':'0.4.0','background':True,'native_runtime_replacement':False,
                     'coordinates':'physical client screenshot pixels','uia':True,'observation_ttl_seconds':60,
                     'capture_backends':['PrintWindow','WGC'],'max_related_frames':4,
-                    'policy':'explicit executable hash grants; native Codex approvals remain separate',
+                    'policy':self.policy.configuration().get('mode','reviewed'),
+                    'fallback':{'route':'computer_use','requires_user_consent':True},
                     'unsupported':['secure desktop','UAC','elevated targets','packaged activation','foreground activation']}
         if operation=='list_apps':
             from .apps import discover

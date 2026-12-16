@@ -18,11 +18,11 @@ let work = await desktops.job({key:'stable-work-key',label:'Descrizione del lavo
 let observation = await work.observe({include_text:true});
 ```
 
-If the runtime is installed in a custom location, use its existing stable SDK path. If unavailable, report the setup failure without global input fallback.
+If the runtime is installed in a custom location, use its existing stable SDK path. If unavailable or unable to operate the requested app, explain the failure and ask whether native Computer Use may control the personal desktop for this activity. State that it can move the physical mouse/keyboard and interrupt the user. Wait for explicit approval; never switch automatically or reuse approval from a different activity. After approval, pause/release virtual input and follow the installed Computer Use skill and its native approvals. If declined, stop with the blocker.
 
 - Keep each independent activity on its own descriptively named desktop. Never navigate or activate the user's desktop. Visiting with Win+Tab keeps the activity running.
 - Use only owned windows and fresh observation IDs/element indexes. Inspect the returned image/tree before acting; verify actual application results afterward.
-- Use scoped virtual input or observed UIA patterns. Respect the installed executable policy. No plugin operation grants apps, adopts personal profiles or approves sensitive transactions.
+- Use scoped virtual input or observed UIA patterns. Respect the installed executable policy (all_gui permits ordinary GUI apps without per-file grants; reviewed mode pins hashes). No plugin operation changes this policy, adopts personal profiles or approves sensitive transactions.
 - Save screenshots as binary files through `desktops.saveImages`; never embed Base64 in shell arguments.
 - Pause/resume explicitly when appropriate. After uncertain delivery, inspect before retrying. Quarantined attachments require saving/releasing/restarting the affected app.
 - Release routing when work ends. Preserve open documents/windows unless the task calls for closing them. Owned empty desktops are collected after their applications close.

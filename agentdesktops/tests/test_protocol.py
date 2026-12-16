@@ -14,6 +14,20 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_desktop_failure_requests_user_consent_without_running_fallback(self):
+        from agentdesktops.server import rpc
+        dispatch=Mock(side_effect=PermissionError('Application cannot be isolated'))
+        reply=rpc({'jsonrpc':'2.0','id':5,'method':'tools/call','params':{
+            'name':'agent_desktop','arguments':{'operation':'launch','executable':'app.exe'}}},dispatch)
+        result=reply['result']
+        self.assertTrue(result['isError'])
+        fallback=result['structuredContent']['fallback']
+        self.assertEqual(fallback['route'],'computer_use')
+        self.assertTrue(fallback['requires_user_consent'])
+        self.assertIn('desktop principale',fallback['question'])
+        self.assertEqual(result['structuredContent']['error'],'Application cannot be isolated')
+        dispatch.assert_called_once()
+
     def test_shutdown_wake_handles_a_broker_that_already_closed(self):
         from agentdesktops import server
         with patch.object(server, 'call', return_value={'stopping': True}), \
