@@ -1,4 +1,6 @@
 import json
+import os
+import tempfile
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +16,26 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_stdio_negotiation_and_bad_requests_never_start_broker(self):
+        requests = [{'jsonrpc':'2.0','id':i,'method':'initialize','params':{'protocolVersion':v}}
+                    for i,v in enumerate(['2024-11-05','2025-06-18','2025-11-25','unknown'])]
+        requests += [{'jsonrpc':'2.0','method':'notifications/initialized'},
+                     {'jsonrpc':'2.0','id':4,'method':'tools/call','params':{
+                         'name':'agent_desktop','arguments':{'operation':'list','_session':{}}}},
+                     {'jsonrpc':'2.0','id':5,'method':'ping'}]
+        data = '{bad\n' + ''.join(json.dumps(r)+'\n' for r in requests)
+        with tempfile.TemporaryDirectory() as directory:
+            process = subprocess.run([sys.executable,str(ROOT/'agentdesktops-mcp.py')],
+                input=data, capture_output=True, text=True, timeout=10, check=True,
+                env={**os.environ,'AGENTDESKTOPS_STATE_DIR':directory})
+            self.assertFalse(list(Path(directory).iterdir()))
+        replies = [json.loads(line) for line in process.stdout.splitlines()]
+        self.assertEqual(replies[0]['error']['code'],-32700)
+        self.assertEqual([r['result']['protocolVersion'] for r in replies[1:5]],
+                         ['2024-11-05','2025-06-18','2025-11-25','2025-11-25'])
+        self.assertEqual(replies[5]['error']['code'],-32602)
+        self.assertEqual(replies[6],{'jsonrpc':'2.0','id':5,'result':{}})
+
     def test_desktop_failure_requests_user_consent_without_running_fallback(self):
         from agentdesktops.server import rpc
         dispatch=Mock(side_effect=PermissionError('Application cannot be isolated'))

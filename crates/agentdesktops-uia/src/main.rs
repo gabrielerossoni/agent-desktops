@@ -64,7 +64,9 @@ unsafe fn node(element:&IUIAutomationElement,path:&[usize],depth:usize,anchor:us
         let mut actions=vec![];
         if let Ok(value)=unsafe {element.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)} {
             result["value"]=json!(short(unsafe {value.CurrentValue()}?.to_string()));
-            if !unsafe {value.CurrentIsReadOnly()}?.as_bool(){actions.push("Set Value");}
+            // Some Win32 title bars advertise a writable value but ignore SetValue.
+            if unsafe {element.CurrentControlType()}? != UIA_TitleBarControlTypeId
+                && !unsafe {value.CurrentIsReadOnly()}?.as_bool(){actions.push("Set Value");}
         }
         for (id,label) in [(UIA_InvokePatternId,"Invoke"),(UIA_TogglePatternId,"Toggle"),(UIA_SelectionItemPatternId,"Select"),
                 (UIA_ExpandCollapsePatternId,"Expand"),(UIA_ExpandCollapsePatternId,"Collapse"),(UIA_ScrollItemPatternId,"Scroll Into View")] {
@@ -147,6 +149,7 @@ unsafe fn execute(request:&Request)->Result<Value> {
     unsafe {
         match request.operation.as_str() {
             "set_value"=>{let text=request.value.as_deref().ok_or_else(||anyhow::anyhow!("Missing value"))?;ensure!(text.chars().count()<=16384,"Value too long");
+                ensure!(element.CurrentControlType()? != UIA_TitleBarControlTypeId,"Title bars are not editable fields");
                 let pattern=element.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)?;ensure!(!pattern.CurrentIsReadOnly()?.as_bool(),"Value is read-only");pattern.SetValue(&BSTR::from(text))?;},
             "invoke"=>element.GetCurrentPatternAs::<IUIAutomationInvokePattern>(UIA_InvokePatternId)?.Invoke()?,
             "toggle"=>element.GetCurrentPatternAs::<IUIAutomationTogglePattern>(UIA_TogglePatternId)?.Toggle()?,

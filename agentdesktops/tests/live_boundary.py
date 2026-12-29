@@ -53,13 +53,16 @@ def main():
                        no_extra_text=True, global_injected_input=0)
     finally:
         observer.close()
+        job = job or broker.jobs.get(activity)
         if job:
             try:
                 broker.dispatch({"operation": "release", "activity": activity, "lease": job.lease})
             finally:
-                for hwnd in list(job.owned_windows):
-                    if native.USER.IsWindow(hwnd):
-                        native.USER.PostMessageW(hwnd, 0x10, 0, 0)
+                for window in native.windows(job.processes,True):
+                    if window['class_name']=='ProtoInputMultiPlex.AutomationProbe':
+                        native.require_identity(window['pid'],job.processes[window['pid']])
+                        native.USER.PostMessageW(window['hwnd'], 0x10, 0, 0)
+        broker.close()
         time.sleep(.2)
         for desktop in (other, job.desktop if job else None):
             if desktop:

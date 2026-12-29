@@ -7,8 +7,8 @@ from agentdesktops import native
 from agentdesktops.broker import Broker,ROOT
 
 
-def main():
-    broker=Broker(data_dir=ROOT/'data/agentdesktops/acceptance/runs'/uuid.uuid4().hex)
+def main(runtime=ROOT):
+    broker=Broker(root=runtime,data_dir=ROOT/'data/agentdesktops/acceptance/runs'/uuid.uuid4().hex)
     before=broker.desktops.inspect()['current'];foreground=native.USER.GetForegroundWindow()
     activity='uia-'+uuid.uuid4().hex;job=None;windows=[]
     try:

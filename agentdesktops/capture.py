@@ -56,9 +56,10 @@ def scoped_capture(job,desktops,requested=None,backend='auto',generation=None):
             if len(process.stdout)>32_000_000:raise RuntimeError('Capture exceeded its size budget')
             try:quality=json.loads(process.stderr.decode('utf-8'))
             except (ValueError,UnicodeError):quality={}
+            flat = bool(quality.get('uniform') or quality.get('flat_interior'))
             current=(process.stdout,{'backend':choice,'quality':{'uniform':bool(quality.get('uniform',False)),
-                'note':'Uniform pixels may be normal; inspect before retrying input.'}})
-            if backend=='auto' and choice=='printwindow' and quality.get('uniform'):
+                'flat_interior':flat, 'note':'Observe again before input if the window appears blank.'}})
+            if backend=='auto' and choice=='printwindow' and flat:
                 fallback=current;continue
             fallback=current;break
         except (OSError,RuntimeError,subprocess.TimeoutExpired) as error:errors.append(str(error))

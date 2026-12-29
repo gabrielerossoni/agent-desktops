@@ -34,7 +34,7 @@
     ".tools/downloads/protoinput-portable.exe": "4df3f3fcb69367c774569ab8f4a450a32556bcdff5f5dac3964baf9331c3518e",
     ".tools/downloads/llvm-mingw.zip": "89853ceeae5863c9e69b13576d0da910b586aff5b250a3a4c2951cd71b497158",
     ".tools/downloads/VirtualDesktopAccessor.dll": "8740c572a1c000e3b87ffeb1e4c397eae9af3bd4a2abdc3bcffacab4493f8ff5",
-    "target/release/protoinputmultiplex.exe": "d87c40cdf40d0ba5274c62e039fbfcf56a526475d36007a23745827952c5dad7",
+    "target/release/protoinputmultiplex.exe": "b0746dd37cb36093c0e0c1de3bc049a80373e6d9616cf00023c0fcfb54b5792d",
     "bin/agentdesktops/guard64.dll": "68bfa6e5cc9ea650713fbdb72ab90f2567606b2f67d1284677c4ce68fcb3d612",
     "bin/agentdesktops/guard32.dll": "bd36ae47c31e3b9c81bd7f1210777471080a147fffc23fd44a3b31f1dfecfe13",
     "bin/agentdesktops/guard-host32.exe": "0f89d73cb27d580ca6d559df80d1a465f34e75dbb697a77e2488429418859c3d",
@@ -54,7 +54,7 @@
     ".tools/downloads/python-3.14.10-embed-amd64.zip": "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159",
     ".tools/downloads/detours-v4.0.1.zip": "5ab84eb08fb9befeb16ffd04ca283731b1e0e1e53b1947ce7868d4b9654e43fc",
     "bin/agentdesktops/dialog-probe64.exe": "2b4972b4a2a9d67b28cc48c1312ddf2f6ff5d48b25b4cfb3a768d57dafd2c2f2",
-    "bin/agentdesktops/agentdesktops-uia.exe": "3c0763d1b86410388797eae9cabde0976a0697140a78245164f7270604d94f14"
+    "bin/agentdesktops/agentdesktops-uia.exe": "5b9648a08760474cfdcc5e2eef60436c5632001637c18acb8ffa3724e207fd93"
   },
   "virtual_desktop_accessor": {
     "commit": "ceb648849dcc5760a7f4ed223308ffe3de0b51c6",

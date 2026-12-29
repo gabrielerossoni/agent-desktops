@@ -1,4 +1,6 @@
-# Runtime locale AgentDesktops 0.4.0
+# Runtime locale AgentDesktops 0.4.1
+
+La candidata 0.4.1 aggiunge la negoziazione della versione MCP, quattro formati di configurazione e la copia dei soli file verificati durante l’installazione. Se PrintWindow restituisce una finestra con bordi visibili e interno uniforme, il runtime tenta una seconda cattura della stessa finestra con Windows Graphics Capture. Prima di digitare, verifica che il campo previsto sia visibile e attivo. Il pacchetto sperimentale resta privo di firma finché il produttore non dispone di un certificato attendibile. Vedi [procedura di firma e collaudo](BUILD.md#publisher-signing-and-live-qualification).
 
 Questa versione è destinata al PC Windows 11 25H2 build 26200.9711 qualificato. Il percorso GUI è AgentDesktops tramite skill e MCP/client autenticato; non sostituisce i binari interni di Computer Use. Non modifica modelli, permessi, fiducia degli hook o altre integrazioni.
 

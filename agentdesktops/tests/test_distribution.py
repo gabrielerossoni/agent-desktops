@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import tomllib
 import unittest
 import hashlib
 import shutil
@@ -29,25 +30,35 @@ class DistributionTests(unittest.TestCase):
         from scripts.build_release import source_archive_files
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary)
-            for name in ('crates/main.rs','sdk/client.mjs','sdk/runtime.json','crates/private.key','Cargo.lock'):
+            for name in ('crates/main.rs','sdk/client.mjs','sdk/runtime.json','crates/private.key','Cargo.lock',
+                         'vendor/local.dll','vendor/test.exe','patches/backend.patch','agentdesktops-mcp.py','LICENSE'):
                 path=root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'example')
             self.assertEqual({p.relative_to(root).as_posix() for p in source_archive_files(root)},
-                             {'crates/main.rs','sdk/client.mjs','Cargo.lock'})
+                             {'crates/main.rs','sdk/client.mjs','Cargo.lock','patches/backend.patch','agentdesktops-mcp.py','LICENSE'})
 
     def test_mcp_export_preserves_space_paths_and_writes_no_settings(self):
         with tempfile.TemporaryDirectory() as temporary:
-            runtime = Path(temporary) / 'Runtime with spaces'
+            runtime = Path(temporary) / 'Runtime città 日本'
             runtime.mkdir()
             (runtime / 'AgentDesktops.exe').write_bytes(b'not executed')
             (runtime / 'installation.json').write_text('{}')
             (runtime / 'active.json').write_text('{}')
             before = sorted(p.name for p in runtime.iterdir())
-            output = subprocess.check_output(['powershell', '-NoProfile', '-File',
-                str(ROOT / 'scripts/Get-McpConfig.ps1'), '-RuntimeDirectory', str(runtime)], text=True)
+            command = ['powershell', '-NoProfile', '-File',
+                str(ROOT / 'scripts/Get-McpConfig.ps1'), '-RuntimeDirectory', str(runtime)]
+            output = subprocess.check_output(command, encoding='utf-8')
             config = json.loads(output)['mcpServers']['agent-desktops']
             self.assertEqual(config['command'], str(runtime / 'AgentDesktops.exe'))
             self.assertEqual(config['args'], [])
             self.assertEqual(config['env']['AGENTDESKTOPS_STATE_DIR'], str(runtime / 'state'))
+            for fmt in ('vscode','toml','server'):
+                data = subprocess.check_output(command + ['-Format',fmt], encoding='utf-8')
+                if fmt == 'toml':
+                    self.assertEqual(tomllib.loads(data)['mcp_servers']['agent-desktops'],config)
+                elif fmt == 'vscode':
+                    self.assertEqual(json.loads(data)['servers']['agent-desktops'],dict(config,type='stdio'))
+                else:
+                    self.assertEqual(json.loads(data),config)
             self.assertEqual(before, sorted(p.name for p in runtime.iterdir()))
 
     def test_mcp_export_rejects_source_checkout(self):

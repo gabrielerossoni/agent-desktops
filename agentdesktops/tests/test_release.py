@@ -23,6 +23,20 @@ def fixture(base,version):
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_only_verified_files_are_staged(self):
+        from agentdesktops.release import stage
+        with tempfile.TemporaryDirectory() as temporary:
+            base=Path(temporary)
+            source=fixture(base,'0.2.0-stage')
+            (source/'python/extra.py').write_text('local file')
+            installed, manifest=stage(source,base/'installed')
+            self.assertFalse((installed/'python/extra.py').exists())
+            self.assertEqual(verify(installed),manifest)
+            manifest['files']['sdk/../AgentDesktops.exe']=manifest['files']['AgentDesktops.exe']
+            (source/'release-manifest.json').write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(RuntimeError,'Invalid release path'):
+                verify(source)
+
     def test_03_requires_native_helper_and_stable_adapters_rollback_cleanly(self):
         with tempfile.TemporaryDirectory() as temporary:
             base=Path(temporary);new=fixture(base,'0.3.0-test');root=base/'installed';home=base/'home'

@@ -12,7 +12,7 @@ $env:RUSTFLAGS='-C link-self-contained=yes'
 $env:CARGO_BUILD_JOBS='2'
 Push-Location $projectRoot
 try {
-    & (Join-Path $env:CARGO_HOME 'bin/cargo.exe') build -p agentdesktops-uia --release --offline --target-dir $TargetDir
+    & (Join-Path $env:CARGO_HOME 'bin/cargo.exe') build -p agentdesktops-uia --release --locked --offline --target-dir $TargetDir
     if($LASTEXITCODE -ne 0){throw 'UIA worker build failed.'}
     New-Item -ItemType Directory -Path (Join-Path $projectRoot 'bin/agentdesktops') -Force | Out-Null
     $destination=Join-Path $projectRoot 'bin/agentdesktops/agentdesktops-uia.exe'
@@ -21,7 +21,7 @@ try {
     try {
         for($attempt=0;$attempt -lt 100;$attempt++) {
             try {
-                if(Test-Path -LiteralPath $destination){[IO.File]::Replace($temporary,$destination,$null)}else{[IO.File]::Move($temporary,$destination)}
+                if(Test-Path -LiteralPath $destination){[IO.File]::Replace($temporary,$destination,[System.Management.Automation.Language.NullString]::Value)}else{[IO.File]::Move($temporary,$destination)}
                 break
             } catch { if($attempt -eq 99){throw};Start-Sleep -Milliseconds 100 }
         }

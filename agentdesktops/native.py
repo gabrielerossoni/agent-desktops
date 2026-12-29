@@ -4,6 +4,7 @@ from ctypes import wintypes as W
 from pathlib import Path
 import uuid
 import os
+import time
 
 USER = C.WinDLL("user32", use_last_error=True)
 KERNEL = C.WinDLL("kernel32", use_last_error=True)
@@ -284,13 +285,20 @@ class Desktops:
             raise RuntimeError("Windows did not return a valid desktop identity")
         if self.dll.SetDesktopName(number, name.encode("utf-8")) < 0:
             raise RuntimeError("Windows could not name the agent desktop")
+        self.number(identity)
         return identity
 
     def number(self, identity):
-        number = self.dll.GetDesktopNumberById(GUID.parse(identity))
-        if number < 0:
-            raise RuntimeError("The assigned desktop was removed")
-        return number
+        # Shell can briefly return -1 after creation or a change in desktop order.
+        # Only repeat the lookup, never replay a move, removal or input.
+        guid = GUID.parse(identity)
+        for delay in (0, .03, .08, .16, .25):
+            if delay:
+                time.sleep(delay)
+            number = self.dll.GetDesktopNumberById(guid)
+            if number >= 0 and str(self.dll.GetDesktopIdByNumber(number)) == identity:
+                return number
+        raise RuntimeError("The assigned desktop was removed or cannot be verified")
 
     def window_desktop(self, hwnd):
         return public_desktop_method(4, hwnd)
@@ -367,4 +375,6 @@ class Desktops:
                     return False
             except OSError:
                 continue
+        if self.number(identity) != number or self.dll.GetCurrentDesktopNumber() != current or current < 0:
+            return False
         return self.dll.RemoveDesktop(number, current) >= 0

@@ -83,12 +83,35 @@ unsafe fn run(request:&Request)->Result<Vec<u8>> {
     let _=session.Close();let _=pool.Close();result
 }
 
+// Rounded corners and window borders may already be painted on an empty surface.
+fn flat_interior(rgba: &[u8], width: usize, height: usize) -> bool {
+    let inset = 12.min(width / 8).min(height / 8);
+    let first = (inset * width + inset) * 4;
+    let color = &rgba[first..first + 3];
+    rgba.chunks_exact(width * 4)
+        .skip(inset)
+        .take(height - 2 * inset)
+        .all(|row| row[inset * 4..(width - inset) * 4]
+            .chunks_exact(4).all(|pixel| &pixel[..3] == color))
+}
+
+#[test]
+fn detects_empty_surface_with_painted_border() {
+    let mut image = vec![32; 100 * 100 * 4];
+    image[0] = 0;
+    assert!(flat_interior(&image, 100, 100));
+    image[5050 * 4] = 255;
+    assert!(!flat_interior(&image, 100, 100));
+    assert!(flat_interior(&[0; 4], 1, 1));
+}
+
 fn encode(rgba:&[u8],width:u32,height:u32,backend:&str)->Result<Vec<u8>> {
     ensure!(rgba.len()==width as usize*height as usize*4 && !rgba.is_empty(),"Invalid capture buffer");
     let first=&rgba[..4];let uniform=rgba.chunks_exact(4).all(|p|p==first);
     let mut output=Vec::new();
     {let mut encoder=png::Encoder::new(&mut output,width,height);encoder.set_color(png::ColorType::Rgba);encoder.set_depth(png::BitDepth::Eight);let mut writer=encoder.write_header()?;writer.write_image_data(rgba)?;}
-    eprintln!("{}",serde_json::json!({"backend":backend,"uniform":uniform,"width":width,"height":height}));
+    eprintln!("{}",serde_json::json!({"backend":backend,"uniform":uniform,
+        "flat_interior":uniform || flat_interior(rgba,width as usize,height as usize),"width":width,"height":height}));
     Ok(output)
 }
 

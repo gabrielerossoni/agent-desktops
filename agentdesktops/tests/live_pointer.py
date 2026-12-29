@@ -23,11 +23,16 @@ def main():
     broker=Broker(root=runtime,data_dir=folder/'state',allow_navigation=False)
     mouse=MouseObserver();job=None
     initial_desktop=broker.desktops.dll.GetCurrentDesktopNumber()
-    report={'passed':False,'navigation_calls':0}
+    report={'passed':False,'navigation_calls':0,'input_counts':{}}
+    def sample(phase):
+        report['input_counts'][phase]={'mouse':mouse.injected,'keyboard':mouse.keyboard_injected}
     try:
+        time.sleep(.5)
+        sample('idle')
         launched=broker.dispatch({'operation':'launch','activity':'pointer-preview','label':'Anteprima puntatore virtuale',
             'executable':str(broker.executable),'arguments':['probe','--automation','--report',str(folder/'fixture.json')]})
         job=broker.jobs['pointer-preview']
+        sample('launch')
         args={'activity':job.activity,'lease':job.lease}
         observed=broker.dispatch({**args,'operation':'observe','include_text':True})
         frame=observed['observation_id']
@@ -35,6 +40,7 @@ def main():
         broker.dispatch({**args,'operation':'click','window':window,'observation_id':frame,'x':260,'y':70})
         observed=broker.dispatch({**args,'operation':'observe'})
         broker.dispatch({**args,'operation':'type','window':window,'observation_id':observed['observation_id'],'text':'Pointer test'})
+        sample('click_and_type')
         engine=job.engine
         state=json.loads(engine.tool('routing_state',{})['content'][0]['text'])
         settings=state['user_settings'][0]['settings']
@@ -61,12 +67,14 @@ def main():
             assert overlay['visible'] and not overlay['rendered_label']
             (folder/(name+'.png')).write_bytes(capture(hwnd))
             samples.append({'name':name,'overlay':overlay})
+            sample(name)
         broker.dispatch({**args,'operation':'pause'})
         broker.dispatch({**args,'operation':'resume'})
         assert json.loads(engine.tool('routing_state',{})['content'][0]['text'])['user_settings'][0]['settings']==settings
         assert broker.desktops.navigation_calls==0
         observed_desktop=broker.desktops.dll.GetCurrentDesktopNumber()
-        assert mouse.injected==0 and mouse.keyboard_injected==0
+        sample('pause_resume')
+        assert mouse.injected==0 and mouse.keyboard_injected==0,report['input_counts']
         report.update(passed=True,settings=settings,samples=samples,global_input_events=0,
                       user_navigation_observed=observed_desktop!=initial_desktop,keyboard_and_pause_resume='passed')
     finally:
@@ -84,9 +92,12 @@ def main():
                 broker.dispatch({'operation':'release','activity':job.activity,'lease':job.lease})
             broker.desktops.remove_if_empty(job.desktop)
         broker.close();mouse.close()
+        sample('cleanup')
+        if mouse.injected or mouse.keyboard_injected:report['passed']=False
         report['navigation_calls']=broker.desktops.navigation_calls
         (folder/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
         print(json.dumps({'passed':report['passed'],'evidence':str(folder),'navigation_calls':report['navigation_calls']}))
+    assert report['passed'],report['input_counts']
 
 
 if __name__=='__main__':main()

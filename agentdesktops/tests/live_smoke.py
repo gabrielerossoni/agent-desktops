@@ -15,10 +15,10 @@ from agentdesktops import native
 from agentdesktops.tests.mouse_observer import MouseObserver
 
 
-def main():
+def main(runtime=ROOT):
     receipt = {"checks": [], "error": None}
     visits = os.environ.get('AGENTDESKTOPS_TEST_VISIT_DESKTOPS') == '1'
-    broker = Broker(indicators=True, data_dir=ROOT / "data/agentdesktops/acceptance/runs" / uuid.uuid4().hex,
+    broker = Broker(root=runtime, indicators=True, data_dir=ROOT / "data/agentdesktops/acceptance/runs" / uuid.uuid4().hex,
                     allow_navigation=visits)
     created = []
     before = broker.desktops.inspect()
@@ -174,7 +174,7 @@ def main():
             receipt['passed']=False
             receipt['error']='Injected global input observed; inspect phase counts'
         (evidence / "latest.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
-        print(json.dumps(receipt, indent=2))
+        print(json.dumps({key:value for key,value in receipt.items() if key!='checks'}, indent=2))
         if receipt.get('passed') is False and receipt.get('error')=='Injected global input observed; inspect phase counts':
             raise AssertionError(receipt['error'])
 
