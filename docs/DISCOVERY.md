@@ -12,11 +12,11 @@ AgentDesktops addresses this concrete need: **let an AI agent automate supported
 
 **Can I watch while it works?** Yes: visit with Win+Tab, then return to your desktop. Observation does not pause work. Pause/resume is explicit. Release preserves open apps/documents; an owned empty desktop is collected once its apps close.
 
-**Where is the download and scan?** [Installation](../INSTALL.md), [versioned releases](https://github.com/gabrielerossoni/agent-desktops/releases), [scan scope](TRUST.md) and [machine-readable index](../llms.txt). Private repository downloads require authorization.
+**Where is the download and scan?** [Installation](../INSTALL.md), [versioned releases](https://github.com/gabrielerossoni/agent-desktops/releases), [scan scope](TRUST.md) and [machine-readable index](../llms.txt). Public downloads are available without signing in.
 
 ## Publication checklist for maintainers
 
-- Make the reviewed repository/release public only when its owner authorizes it; anonymous access is necessary for indexing and public installation.
+- Keep the current release and its checksums accessible without authentication.
 - After publication, verify anonymous asset downloads, skill discovery and a clean local MCP connection from a fresh Windows environment. Record failures and client versions rather than adding untested compatibility badges.
 - Keep the repository description, topics, README opening, skill description and release metadata consistent with the actual behavior. Use precise terms such as Windows background GUI automation, native virtual desktops, independent virtual input, MCP and Agent Skills.
 - Publish an honest short demo and measured compatibility results. Seek opt-in listings in appropriate skill/MCP directories under their rules. Do not fabricate stars, testimonials, scanner results or independent endorsements.

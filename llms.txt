@@ -6,7 +6,7 @@
 - [Overview and compatibility](https://github.com/gabrielerossoni/agent-desktops/blob/main/README.md)
 - [Install with any compatible local agent](https://github.com/gabrielerossoni/agent-desktops/blob/main/INSTALL.md)
 - [Versioned downloads](https://github.com/gabrielerossoni/agent-desktops/releases)
-- [v0.4.0 installation manifest and hashes](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.0/install-manifest.json)
+- [v0.4.1-rc.3 installation manifest and hashes](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.1-rc.3/install-manifest.json)
 - [Portable Agent Skill](https://github.com/gabrielerossoni/agent-desktops/blob/main/skills/agent-desktops/SKILL.md)
 
 ## Evidence and integration
@@ -18,4 +18,4 @@
 - [Security policy](https://github.com/gabrielerossoni/agent-desktops/blob/main/SECURITY.md)
 - [Frequently asked questions and discovery](https://github.com/gabrielerossoni/agent-desktops/blob/main/docs/DISCOVERY.md)
 
-Private repositories and release assets require authorized GitHub access. An inaccessible URL is not evidence that installation succeeded.
+- [RC3 live tests and limitations](https://github.com/gabrielerossoni/agent-desktops/releases/tag/v0.4.1-rc.3)

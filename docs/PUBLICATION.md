@@ -1,6 +1,6 @@
 # Repository publication boundary
 
-This repository contains source code, tests, pinned provenance, applicable licenses and curated documentation. It is initially private. Do not equate private visibility with a secret store.
+This repository contains source code, tests, pinned provenance, applicable licenses and curated documentation. The repository is public. Review every proposed file and attachment before publication.
 
 Excluded: runtime state and authentication keys, browser profiles, configuration backups, `.env` and private keys, local SDK runtime discovery, toolchains/caches, compiled libraries/executables, build archives, screenshots/raw UI exports and historical QA dumps. Existing local files are preserved, not deleted. Approved images are the synthetic GDI banner and the generated AgentDesktops plugin icon under codex-plugin/plugins/agent-desktops/assets. Icon provenance and its prompt are retained alongside the asset; neither image contains personal screenshots. Reviewed local technology logos and their license/provenance are also allowed under docs/assets/stack.
 
@@ -12,7 +12,7 @@ GitHub CI runs deterministic Windows Python/client contracts, the public SDK con
 
 ## Public launch checklist
 
-The repository stays private until the owner explicitly requests publication. Preparing settings or merging this PR does not change visibility. Local scan reports and administrative snapshots remain outside Git.
+The owner authorized public visibility. Local scan reports and administrative snapshots remain outside Git.
 
 ### Active repository controls
 
@@ -26,16 +26,16 @@ The repository stays private until the owner explicitly requests publication. Pr
 
 The JSON ruleset definitions under `.github/rulesets` are reviewable configuration, not evidence that a remote rule is active. Always verify the API after applying them. The third required check is enabled once its first successful PR run exists.
 
-### Before changing visibility
+### Release review
 
 1. Merge the reviewed preparation PR with all required checks passing. Do not bypass main protections.
 2. Verify a fresh full-history secret scan and inspect staged/tracked paths. Three exact Gitleaks fingerprints in `.gitleaksignore` cover an RFC6455 sample nonce, an ABI test constant and a public OpenGL function identifier; no directory or rule is blanket-excluded.
 3. Confirm licenses and notices, accurate runtime limitations and synthetic-only public images. Public source does not certify universal compatibility, signed binaries or a production-ready installer.
 4. Check repository Actions secrets, deployment integrations and collaborators in GitHub settings before inviting contributors. Keep credentials and personal runtime files local. This preparation does not remove existing GitHub App access.
 
-### Enable immediately when public
+### Public repository settings
 
-GitHub currently rejects hosted secret scanning and private vulnerability reporting for this private repository. After the owner-authorized visibility change, apply and read back:
+Secret scanning, push protection, private reporting and approval for external contributions were enabled at launch. To restore these controls after a settings change, apply and read back the following.
 
 ```powershell
 gh api --method PATCH repos/gabrielerossoni/agent-desktops --input .github/public-security-settings.json
