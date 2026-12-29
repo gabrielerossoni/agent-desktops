@@ -31,7 +31,19 @@
 
 ---
 
-AgentDesktops gives each agent activity a named **Win+Tab desktop**. Apps launch and run there while you keep using your own desktop. Visit an activity to watch it work, then switch back whenever you want. Visiting keeps the agent running.
+**Keep typing while your AI agent works in another Windows app.** AgentDesktops gives each task a native Win+Tab desktop, a virtual pointer and a keyboard. Watch a task without pausing it. No VM or RDP session is needed.
+
+[**Download 0.4.1 RC3 for Windows x64**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.1-rc.3/AgentDesktops-windows-x64.zip) · [Verify and install](INSTALL.md) · [10 live test results](https://github.com/gabrielerossoni/agent-desktops/releases/tag/v0.4.1-rc.3)
+
+Experimental and unsigned. Tested on Windows 11 25H2 with Win32 test apps and Brave. Requires a local MCP client. All desktops share your Windows account.
+
+### Try it with a disposable task
+
+After [setup](INSTALL.md), authorize Brave in your local app policy and give your agent this prompt. Keep typing in a separate window while it runs.
+
+> Use AgentDesktops to open Brave with a fresh profile on a desktop called “Background test”. Open the local file `agentdesktops/tests/browser-fixture.html` from the extracted runtime. Wait for the page to render. Type “hello from the background” into the text field, click “Conferma” once and verify that the counter reads 1. Leave the tab open and release the job. Stop if the target is unclear.
+
+[Report your app and Windows build](https://github.com/gabrielerossoni/agent-desktops/issues/new?template=compatibility.yml) · [Ask a setup question](https://github.com/gabrielerossoni/agent-desktops/discussions)
 
 ## Your work and the agent's work, side by side
 
@@ -51,17 +63,17 @@ AgentDesktops gives each agent activity a named **Win+Tab desktop**. Apps launch
 
 ## Download and install with your agent
 
-[**Windows runtime**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.0/AgentDesktops-windows-x64.zip) &middot; [**Agent Skill ZIP**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.0/agent-desktops-skill.zip) &middot; [Checksums](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.0/SHA256SUMS) &middot; [Installation guide](INSTALL.md)
+[**Windows runtime**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.1-rc.3/AgentDesktops-windows-x64.zip) &middot; [**Agent Skill ZIP**](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.1-rc.3/agent-desktops-skill.zip) &middot; [Checksums](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.1-rc.3/SHA256SUMS) &middot; [Installation guide](INSTALL.md)
 
 [![SkillSpector static scan — exact skill directory only](docs/assets/skill-scan.svg)](docs/TRUST.md)
 
 For **any compatible local Windows agent**: connect the MCP stdio runtime and install the standard Agent Skill. No Codex-specific API or JavaScript runtime is required. The skill alone does not include the native engine. Codex is locally exercised; other clients require their own integration tests. See [client requirements](INSTALL.md#2-activate-the-runtime-and-connect-your-mcp-client).
 
 ```powershell
-npx skills add gabrielerossoni/agent-desktops@v0.4.0 --skill agent-desktops
+npx skills add gabrielerossoni/agent-desktops --skill agent-desktops
 ```
 
-This selects instructions for your chosen client; [download and verify the runtime](INSTALL.md) separately. While this repository remains private, downloads require an authorized GitHub account. Cloud-only chats cannot use a local Windows session through a skill alone.
+This selects instructions for your chosen client; [download and verify the runtime](INSTALL.md) separately. For the exact release version, use the Agent Skill ZIP above. Cloud-only chats cannot use a local Windows session through a skill alone.
 
 Copy this request to your local agent:
 
@@ -71,7 +83,7 @@ The scan indicator covers the exact skill directory, with version, date and fing
 
 ## Quick start
 
-The 0.4.1 source build adds [configuration exports for VS Code, Codex and other local MCP clients](INSTALL.md#2-activate-the-runtime-and-connect-your-mcp-client). The linked 0.4.0 release exports standard JSON only. Check the [compatibility limits](#compatibility) before deploying.
+RC3 includes [configuration exports for VS Code, Codex and other local MCP clients](INSTALL.md#2-activate-the-runtime-and-connect-your-mcp-client). Check the [compatibility limits](#compatibility) before deploying.
 
 The following managed installer and presentation plugin are optional **Codex-specific** conveniences. Other agents use the [portable MCP path](INSTALL.md#2-activate-the-runtime-and-connect-your-mcp-client).
 
@@ -170,7 +182,7 @@ GitHub Actions runs the contracts, the public SDK contract and a native UIA/capt
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for a focused PR workflow and validation, [SUPPORT.md](SUPPORT.md) for usage help, and [SECURITY.md](SECURITY.md) for private vulnerability reporting. Community interactions follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-`main` requires pull requests, passing CI and resolved conversations. Secret scanning of Git history and publication-boundary checks run alongside the runtime contracts. Dependabot proposes reviewed updates. See the [public-launch checklist](docs/PUBLICATION.md#public-launch-checklist) for the remaining visibility-dependent settings.
+`main` requires pull requests, passing CI and resolved conversations. Secret scanning of Git history and publication-boundary checks run alongside the runtime contracts. Dependabot proposes reviewed updates. See the [public-launch checklist](docs/PUBLICATION.md#public-launch-checklist) for the repository controls.
 
 ## Provenance and license
 

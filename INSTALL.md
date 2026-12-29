@@ -4,9 +4,9 @@ AgentDesktops is an **experimental Windows x64 runtime** for background GUI auto
 
 ## Downloads
 
-[Open releases](https://github.com/gabrielerossoni/agent-desktops/releases) · [Windows runtime v0.4.0](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.0/AgentDesktops-windows-x64.zip) · [Agent Skill v0.4.0](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.0/agent-desktops-skill.zip) · [SHA256SUMS](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.0/SHA256SUMS) · [Machine-readable install manifest](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.0/install-manifest.json)
+[Open releases](https://github.com/gabrielerossoni/agent-desktops/releases) · [Windows runtime v0.4.1-rc.3](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.1-rc.3/AgentDesktops-windows-x64.zip) · [Agent Skill v0.4.1-rc.3](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.1-rc.3/agent-desktops-skill.zip) · [SHA256SUMS](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.1-rc.3/SHA256SUMS) · [Machine-readable install manifest](https://github.com/gabrielerossoni/agent-desktops/releases/download/v0.4.1-rc.3/install-manifest.json)
 
-While the repository is private, these require an authorized GitHub account. A 404 may mean you lack access; never invent a successful download. The links become available to everyone only after public publication. Releases are experimental, not universal app compatibility certification.
+The release assets are public. Use the runtime ZIP for installation. GitHub’s automatic source archives require a local build. Read the [RC3 test results and limitations](https://github.com/gabrielerossoni/agent-desktops/releases/tag/v0.4.1-rc.3).
 
 | File | Purpose |
 | --- | --- |
@@ -85,10 +85,10 @@ Example generated configuration (replace the paths with your actual directory):
 For clients supported by the [open Skills CLI](https://github.com/vercel-labs/skills), install the selected skill to the agents you choose:
 
 ```powershell
-npx skills add gabrielerossoni/agent-desktops@v0.4.0 --skill agent-desktops
+npx skills add gabrielerossoni/agent-desktops --skill agent-desktops
 ```
 
-Review the CLI's agent selection and security results. This installs instructions; it does not install or register the native runtime. Do not disable audits to force installation. The public-repository command requires public publication (or working private-repository authentication).
+Review the CLI's agent selection and security results. This installs instructions; it does not install or register the native runtime. Do not disable audits to force installation. The command follows the repository default branch. For the exact version tested with RC3, use its skill ZIP.
 
 Without Node.js or a Skills CLI, extract `agent-desktops-skill.zip` and copy its `agent-desktops` directory into your client's documented skills directory. Agent Skills paths differ among clients. If a client has no skill support, load `SKILL.md` as explicit local instructions and connect the MCP server yourself. Never overwrite an existing customized skill without reviewing the difference.
 

@@ -2,9 +2,9 @@
 
 ## Reporting a vulnerability
 
-Use **Security â†’ Report a vulnerability** or the [private advisory form](https://github.com/gabrielerossoni/agent-desktops/security/advisories/new) when private reporting is enabled. Do not put credentials, exploit details, raw desktop captures or personal logs in public issues or pull requests.
+Use the [private advisory form](https://github.com/gabrielerossoni/agent-desktops/security/advisories/new) after signing in to GitHub. Keep credentials, exploit details, raw desktop captures and personal logs out of public issues and pull requests.
 
-Enable private reporting as part of the public launch and verify it before inviting external reports. While it is unavailable, use [Discussions](https://github.com/gabrielerossoni/agent-desktops/discussions) only to request a private reporting channel, without including sensitive details. There is no guaranteed response time or paid support commitment.
+If the form is unavailable, use [Discussions](https://github.com/gabrielerossoni/agent-desktops/discussions) only to request a private contact channel. Omit sensitive details.
 
 Include the affected commit/runtime version, Windows build, the narrowest reproduction, expected boundary, observed impact and redacted evidence. Test only applications, accounts and systems you own or are authorized to assess.
 
