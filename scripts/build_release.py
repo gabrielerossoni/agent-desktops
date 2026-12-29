@@ -1,5 +1,6 @@
 """Build a hash-manifested portable archive from pinned, qualified components."""
 import hashlib
+from functools import cache
 import importlib.util
 import json
 import os
@@ -13,10 +14,22 @@ NATIVE=Path(os.environ.get('AGENTDESKTOPS_BUILD_NATIVE',ROOT)).resolve()
 PUBLIC_DOCS={'AGENTDESKTOPS.md','RELEASE.md','BUILD.md','RUNTIME_GAPS.md','PUBLICATION.md','RUNTIME_API.md','TRUST.md','DISCOVERY.md'}
 
 
+@cache
+def tracked_files(root):
+    if not (root/'.git').exists():
+        return None
+    names=subprocess.check_output(['git','ls-files','-z'],cwd=root)
+    return set(names.decode('utf-8').split('\0'))
+
+
 def included(path,root=ROOT):
     path=Path(path);root=Path(root)
     if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):return False
     relative=path.relative_to(root)
+    if relative.parts[0] not in ('bin','.tools'):
+        tracked=tracked_files(root)
+        if tracked is not None and relative.as_posix() not in tracked:return False
+        if path.suffix.lower() in {'.dll','.exe','.pdb','.obj','.lib','.a','.zip','.7z'}:return False
     for ancestor in (path,*path.parents):
         if ancestor==root:break
         if ancestor.is_symlink() or getattr(ancestor.stat(),'st_file_attributes',0)&1024:return False
@@ -85,27 +98,76 @@ def archive_file(archive,path,name):
 
 def source_archive_files(root=ROOT):
     root=Path(root)
-    files=[path for folder in ('crates','vendor','agentdesktops','scripts','skills','sdk','packaging')
+    files=[path for folder in ('crates','vendor','agentdesktops','scripts','skills','sdk','packaging','patches')
            for path in sorted((root/folder).rglob('*')) if included(path,root)]
-    files.extend(root/name for name in ('Cargo.toml','Cargo.lock','README.md','README.upstream.md','UPSTREAM.json','SOURCE_FILES.sha256.json')
-                 if (root/name).is_file())
+    files.extend(root/name for name in ('Cargo.toml','Cargo.lock','README.md','README.upstream.md','UPSTREAM.json','SOURCE_FILES.sha256.json',
+                 'agentdesktops-mcp.py','LICENSE','THIRD_PARTY_NOTICES.md','INSTALL.md','llms.txt','docs/BUILD.md')
+                 if included(root/name,root))
     return files
+
+
+def native_payload(root):
+    guards=['agentdesktops-uia.exe','dialog-probe64.exe']
+    guards.extend(pattern.format(bits) for bits in (32,64) for pattern in (
+        'guard-host{}.exe','guard{}.dll','import-prepare{}.exe','process-gate{}.dll',
+        'visibility-probe{}.exe','tls-probe{}.exe','initializer-probe{}.dll'))
+    libraries=[pattern.format(bits) for bits in (32,64) for pattern in (
+        'ProtoInputHooks{}.dll','ProtoInputIJ{}.exe','ProtoInputIJP{}.dll',
+        'ProtoInputLoader{}.dll','protoinputmultiplex_cursor_observer{}.dll')]
+    for folder, target, names in [('bin/agentdesktops','guards',guards),
+                                  ('.tools/upstream-runtime/runtime','native',libraries)]:
+        for name in names:
+            path=root/folder/name
+            if not included(path,root):
+                raise RuntimeError('Missing or linked native component: '+name)
+            yield path,Path(target)/name
+
+
+def sign_components(destination):
+    """Sign staged project binaries only. Never change vendor files or local builds."""
+    script = r"""
+    $ErrorActionPreference='Stop'
+    Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1"
+    $id=$env:AGENTDESKTOPS_SIGNER
+    if ($id -notmatch '^[a-fA-F0-9]{40}$') { throw 'Expected a certificate thumbprint' }
+    $cert=Get-ChildItem -Path Cert:\CurrentUser\My,Cert:\LocalMachine\My |
+        Where-Object { $_.Thumbprint -eq $id -and $_.HasPrivateKey -and $_.NotBefore -le (Get-Date) -and $_.NotAfter -gt (Get-Date) -and
+            $_.EnhancedKeyUsageList.ObjectId -contains '1.3.6.1.5.5.7.3.3' } |
+        Select-Object -First 1
+    if (!$cert -or !$cert.Verify()) { throw 'Trusted code signing certificate unavailable' }
+    $tsa=[uri]$env:AGENTDESKTOPS_TIMESTAMP_URL
+    if (!$tsa.IsAbsoluteUri -or $tsa.Scheme -notin 'http','https') { throw 'Timestamp URL required' }
+    $targets=@(Get-Item -LiteralPath 'AgentDesktops.exe','runtime/protoinputmultiplex.exe')
+    $targets+=Get-ChildItem -LiteralPath 'runtime/guards' -File
+    foreach ($file in $targets) {
+        Set-AuthenticodeSignature -LiteralPath $file.FullName -Certificate $cert -HashAlgorithm SHA256 -TimestampServer $tsa.AbsoluteUri | Out-Null
+        $check=Get-AuthenticodeSignature -LiteralPath $file.FullName
+        if ($check.Status -ne 'Valid' -or $check.SignerCertificate.Thumbprint -ne $id -or !$check.TimeStamperCertificate) {
+            throw "Invalid or untimestamped signature on $($file.Name)"
+        }
+    }
+    """
+    subprocess.run(['powershell','-NoProfile','-NonInteractive','-Command',script],
+                   cwd=destination,check=True)
 
 
 def main():
     own=[]
-    for folder in ('agentdesktops','scripts','sdk','skills','docs','crates','vendor','packaging'):
+    for folder in ('agentdesktops','scripts','sdk','skills','docs','crates','vendor','packaging','patches'):
         own.extend(p for p in (ROOT/folder).rglob('*') if included(p)
                    and (folder!='docs' or p.name in PUBLIC_DOCS or p==ROOT/'docs/assets/banner.png' or p==ROOT/'docs/assets/skill-scan.svg' or p.parent==ROOT/'docs/security'))
-    own.extend(ROOT/name for name in ('agentdesktops-mcp.py','INSTALL.md','llms.txt','README.md','README.upstream.md','UPSTREAM.json','SOURCE_FILES.sha256.json','Cargo.toml','Cargo.lock',
-        '.tools/downloads/VirtualDesktopAccessor.dll','.tools/downloads/python-3.14.10-embed-amd64.zip','target/release/protoinputmultiplex.exe'))
+    own.extend(ROOT/name for name in ('agentdesktops-mcp.py','INSTALL.md','llms.txt','README.md','README.upstream.md','UPSTREAM.json','SOURCE_FILES.sha256.json','Cargo.toml','Cargo.lock','LICENSE','THIRD_PARTY_NOTICES.md'))
     own=[p for p in own if p.is_file()]
-    native_inputs=[p for folder in ('bin/agentdesktops','.tools/upstream-runtime/runtime') for p in (NATIVE/folder).rglob('*') if included(p,NATIVE)]
+    payload=list(native_payload(NATIVE))
+    native_inputs=[path for path,_ in payload]
     native_inputs.extend(NATIVE/name for name in ('.tools/downloads/VirtualDesktopAccessor.dll','target/release/protoinputmultiplex.exe'))
     own=sorted(set(own))
     identity=hashlib.sha256(b''.join(p.relative_to(ROOT).as_posix().encode()+p.read_bytes() for p in own if p.is_file())).hexdigest()[:12]
     identity=hashlib.sha256((identity+''.join(p.relative_to(NATIVE).as_posix()+hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(native_inputs))).encode()).hexdigest()[:12]
-    version='0.4.0-'+identity
+    signer=os.environ.get('AGENTDESKTOPS_SIGNER')
+    if signer:
+        identity=hashlib.sha256((identity+signer.lower()).encode()).hexdigest()[:12]
+    version='0.4.1-'+identity
     destination=ROOT/'dist'/('AgentDesktops-'+version)
     if destination.exists():raise RuntimeError('This source snapshot is already packaged; verify/use the existing artifact')
     destination.mkdir(parents=True)
@@ -130,19 +192,21 @@ def main():
     runtime=destination/'runtime';runtime.mkdir()
     shutil.copy2(NATIVE/'target/release/protoinputmultiplex.exe',runtime/'protoinputmultiplex.exe')
     shutil.copy2(NATIVE/'.tools/downloads/VirtualDesktopAccessor.dll',runtime/'VirtualDesktopAccessor.dll')
-    copy_public(NATIVE/'.tools/upstream-runtime/runtime',runtime/'native',NATIVE)
-    copy_public(NATIVE/'bin/agentdesktops',runtime/'guards',NATIVE)
+    for path,relative in payload:
+        (runtime/relative).parent.mkdir(exist_ok=True)
+        shutil.copy2(path,runtime/relative)
+    if signer:sign_components(destination)
     notices=destination/'notices';notices.mkdir()
     for path in [*ROOT.glob('LICENSE*'),ROOT/'UPSTREAM.json',ROOT/'THIRD_PARTY_NOTICES.md',ROOT/'vendor/minhook-1.3.4/LICENSE.txt',ROOT/'packaging/native-dependencies.json']:
         if path.is_file():shutil.copy2(path,notices/(path.name if 'minhook' not in str(path) else 'MinHook-LICENSE.txt'))
-    shutil.copytree(ROOT/'agentdesktops/vendor',notices/'sources')
+    copy_public(ROOT/'agentdesktops/vendor',notices/'sources')
     shutil.copy2(ROOT/'vendor/Detours-4.0.1/LICENSE.md',notices/'Detours-LICENSE.md')
     dependency_notices(notices,tools)
     (destination/'release-layout.json').write_text(json.dumps({'version':version,'python':'3.14.10','platform':'windows-x64','qualified_windows':'11 25H2 26200.9711'}))
     (destination/'docs').mkdir()
     for name in sorted(PUBLIC_DOCS):
         if (ROOT/'docs'/name).is_file():shutil.copy2(ROOT/'docs'/name,destination/'docs'/name)
-    shutil.copytree(ROOT/'docs/security',destination/'docs/security')
+    copy_public(ROOT/'docs/security',destination/'docs/security')
     (destination/'docs/assets').mkdir(exist_ok=True)
     shutil.copy2(ROOT/'docs/assets/skill-scan.svg',destination/'docs/assets/skill-scan.svg')
     if (ROOT/'docs/assets/banner.png').is_file():

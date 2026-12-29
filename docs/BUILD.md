@@ -51,13 +51,27 @@ Live tests use controlled apps/desktops and require local GUI authorization. Do 
 
 ## User-facing downloads
 
+Build from a checkout with all intended files tracked. The packager reads working tree bytes for tracked source paths, omits ignored local binaries and selects native helpers by name. When building from an exported tree without Git metadata, use a clean source archive. Review the resulting files before distribution.
+
 After packaging the runtime and scanning the final skill directory, build release attachments:
 
 ```powershell
 python scripts/check_skill_evidence.py
-python -m scripts.package_downloads --runtime dist/AgentDesktops-<version> --output dist/downloads --tag v0.4.0
+python -m scripts.package_downloads --runtime dist/AgentDesktops-<version> --output dist/downloads-0.4.1-rc.3 --tag v0.4.1-rc.3
 ```
 
 This creates a runtime ZIP, a small standard Agent Skill ZIP, a machine-readable install manifest and SHA256SUMS. Existing output assets are never overwritten. Only manifest-listed runtime files are included; local state and extra files are excluded. The scan evidence must match the exact shipped skill bytes.
 
 For an isolated source worktree, `AGENTDESKTOPS_BUILD_TOOLS` selects an existing compiler/cache directory and `AGENTDESKTOPS_BUILD_NATIVE` selects a prepared native-assets checkout. Native assets must be built from matching native source and Cargo.lock before packaging. The latter is a build-time override only; it never changes the installed runtime.
+
+## Publisher signing and live qualification
+
+For a signed build, set `AGENTDESKTOPS_SIGNER` to the thumbprint of your trusted Windows code signing certificate with a private key and `AGENTDESKTOPS_TIMESTAMP_URL` to your provider's timestamp service before running `python scripts/build_release.py`. The build signs staged copies of the launcher, engine and project helpers, then validates the signer and timestamp before hashing. The vendor binaries retain their original bytes. With no signer configured, the build produces an unsigned experimental candidate. A signed executable alone does not authenticate the entire ZIP.
+
+Extract the final ZIP in a fresh short path, verify it, and run from the source checkout in an unlocked Windows test session with Python, Node and Brave installed. The suite uses a temporary installation and a separate browser profile. It stops only the isolated test broker to test crash recovery. The current desktop stays selected.
+
+```powershell
+python -m agentdesktops.tests.live_package dist/extracted --suite
+```
+
+Keep the printed report with the tested build. It identifies the manifest and each result. Keep detailed logs, captures, profiles and activity identifiers private. A failure stops the suite. Check its log before rerunning. Repeat after any change to the binaries, including signing. Use a fresh extraction for each machine.

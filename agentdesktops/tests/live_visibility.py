@@ -42,7 +42,8 @@ def main():
         watcher.start()
         try:
             result = broker.dispatch({"operation": "launch", "activity": activity, "label": label,
-                "executable": str(ROOT / ("bin/agentdesktops/visibility-probe" + bits + ".exe")),
+                "executable": str(ROOT / ("runtime/guards" if (ROOT/'release-layout.json').exists()
+                                           else "bin/agentdesktops") / ("visibility-probe" + bits + ".exe")),
                 "arguments": [str(report_path), '--audio-test']})
             job = broker.jobs[activity]
             time.sleep(0.8)
@@ -57,7 +58,7 @@ def main():
             assert before_show, "The visibility guard did not precede the first show message"
             assert title == label, title
             assert current["desktops"][current["current"]]["id"] == original_id, "Startup switched the user's desktop"
-            assert not any(samples), "The application's green frame flashed on the user's desktop"
+            assert samples and not any(samples), "Missing samples or visible startup flash"
             assert status["foreground_acquired_before_assignment"] == 0, status
             assert status['suppressed_sounds']>=2,status
             receipts.append({"bits": bits, "passed": True, "desktop_name": title,

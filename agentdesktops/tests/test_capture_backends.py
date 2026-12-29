@@ -8,6 +8,15 @@ PNG=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42m
 
 
 class CaptureBackendTests(unittest.TestCase):
+    def test_painted_border_on_blank_client_retries_with_scoped_wgc(self):
+        blank=Mock(returncode=0,stdout=PNG,stderr=b'{"uniform":false,"flat_interior":true}')
+        ready=Mock(returncode=0,stdout=PNG,stderr=b'{"uniform":false,"flat_interior":false}')
+        with patch('agentdesktops.capture.subprocess.run',side_effect=[blank,ready]) as run:
+            result=scoped_capture(self.job(),Mock())
+        self.assertEqual(run.call_count,2)
+        self.assertEqual(result['backend'],'wgc')
+        self.assertFalse(result['quality']['flat_interior'])
+
     def job(self):
         job=Mock();job.selected=100;job.processes={10:'creation'};job.require_target.return_value=10;return job
 

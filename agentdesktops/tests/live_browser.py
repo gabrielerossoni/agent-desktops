@@ -10,15 +10,17 @@ from pathlib import Path
 
 from agentdesktops.broker import Broker, ROOT
 from agentdesktops import native
+from agentdesktops.policy import grant
 
 
-def main():
+def main(runtime=ROOT, browser=None):
     visits = os.environ.get('AGENTDESKTOPS_TEST_VISIT_DESKTOPS') == '1'
-    broker = Broker(data_dir=ROOT / "data/agentdesktops/acceptance/runs" / uuid.uuid4().hex,
+    broker = Broker(root=runtime, data_dir=ROOT / "data/agentdesktops/acceptance/runs" / uuid.uuid4().hex,
                     allow_navigation=visits)
     (broker.data / "acceptance").mkdir(parents=True, exist_ok=True)
     activity = "acceptance-browser-" + uuid.uuid4().hex[:8]
-    browser = Path.home() / "AppData/Local/BraveSoftware/Brave-Browser/Application/brave.exe"
+    browser = browser or Path.home() / "AppData/Local/BraveSoftware/Brave-Browser/Application/brave.exe"
+    grant(broker.data, browser)
     fixture = ROOT / "agentdesktops/tests/browser-fixture.html"
     receipt = {"passed": False}
     job = None
@@ -39,16 +41,28 @@ def main():
                                               text=True, timeout=12, creationflags=subprocess.CREATE_NO_WINDOW)
             return json.loads(output)
 
-        time.sleep(1)
-        layout = read("JSON.stringify({dpr:devicePixelRatio,w:innerWidth,h:innerHeight,rects:['editor','button','drag'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})})")
-        layout = json.loads(layout)
-        bounds = native.client_bounds(job.selected)
+        # First-run browser toolbars can resize the viewport after DOM load.
+        deadline = time.monotonic() + 25
+        previous = None
+        while True:
+            if time.monotonic() >= deadline:
+                raise TimeoutError("The owned browser viewport did not settle")
+            time.sleep(.45)
+            captured = broker.dispatch({**command, "operation": "observe"})
+            quality = captured["screenshots"][0]["quality"]
+            if quality.get("flat_interior") or quality.get("uniform"):
+                previous = None
+                continue
+            layout = read("document.readyState==='complete' && ({dpr:devicePixelRatio,w:innerWidth,h:innerHeight,rects:['editor','button','drag'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})})")
+            bounds = native.client_bounds(job.selected)
+            if layout and previous == (layout,bounds):
+                break
+            previous = (layout,bounds)
         offset_y = bounds["height"] - layout["h"] * layout["dpr"]
         receipt.update(layout=layout, bounds=bounds, windows=result["windows"])
         receipt["cloaking"] = native.cloaking(job.selected)
         receipt["guard_properties"] = {key: int(native.USER.GetPropW(job.selected, "AgentDesktops.Guard." + key) or 0)
                                        for key in ("Cookie", "Assigned", "OldCloak")}
-        captured = broker.dispatch({**command, "operation": "observe"})
         image = next(item for item in captured["capture"]["content"] if item["type"] == "image")
         (broker.data / "acceptance/browser-before.png").write_bytes(base64.b64decode(image["data"]))
 
@@ -57,7 +71,9 @@ def main():
             return round(rect["x"] * layout["dpr"]), round(offset_y + rect["y"] * layout["dpr"])
 
         x, y = point(0)
-        broker.dispatch({**command, "operation": "click", "x": x, "y": y})
+        broker.dispatch({**command, "operation": "click", "x": x, "y": y,
+                         "observation_id": captured["observation_id"], "window": job.selected})
+        assert read("document.activeElement.id") == "editor", "Editor did not receive focus"
         broker.dispatch({**command, "operation": "type", "text": "AgentDesktops browser OK"})
         x, y = point(1)
         broker.dispatch({**command, "operation": "click", "x": x, "y": y})
@@ -116,7 +132,8 @@ def main():
                         break
         (broker.data / "acceptance/browser.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
         (ROOT / "data/agentdesktops/acceptance/browser.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
-        print(json.dumps({key: value for key, value in receipt.items() if key != "engine_state"}))
+        broker.close()
+        print(json.dumps({key: receipt[key] for key in ('passed','result','drag','background_only','error') if key in receipt}))
 
 
 if __name__ == "__main__":

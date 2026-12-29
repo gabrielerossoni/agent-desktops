@@ -103,7 +103,9 @@ def verify(source):
         raise ValueError('Invalid release version')
     for relative, expected in manifest['files'].items():
         path=source/relative
-        if not path.resolve().is_relative_to(source) or path.is_symlink() or path.stat().st_file_attributes & 1024:
+        if (not relative or Path(relative).as_posix()!=relative or ':' in relative
+                or Path(relative).anchor or '..' in Path(relative).parts
+                or not path.resolve().is_relative_to(source) or path.is_symlink() or path.stat().st_file_attributes & 1024):
             raise RuntimeError('Invalid release path: '+relative)
         if digest(path)!=expected:raise RuntimeError('Release hash mismatch: '+relative)
     required={'AgentDesktops.exe','agentdesktops-mcp.py','python/python.exe','python/python314.dll',
@@ -188,8 +190,14 @@ def stage(source, root):
         if verify(destination)!=manifest:raise RuntimeError('Same-version release contents differ; existing version was preserved')
     else:
         temporary=root/'versions'/('staging-'+uuid.uuid4().hex)
-        shutil.copytree(source,temporary,ignore=shutil.ignore_patterns('__pycache__','runtime.json','data'))
-        verify(temporary);temporary.rename(destination)
+        temporary.mkdir(parents=True)
+        for relative in [*manifest['files'],'release-manifest.json']:
+            target=temporary/relative
+            target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(source/relative,target)
+        if verify(temporary)!=manifest:
+            raise RuntimeError('Release changed during installation')
+        temporary.rename(destination)
     return destination,manifest
 
 

@@ -117,4 +117,46 @@ def main(source):
         (ROOT/'data/agentdesktops/acceptance/package.json').write_text(json.dumps(receipt,indent=2));print(json.dumps(receipt))
 
 
-if __name__=='__main__':main(sys.argv[1])
+def suite(source):
+    """Run the actual packaged modules, leaving personal settings and desktops alone."""
+    from agentdesktops.release import verify, digest
+    source=Path(source).resolve()
+    manifest=verify(source)
+    if not __debug__ or not (source/'release-layout.json').is_file():
+        raise RuntimeError('Use a verified extracted runtime with assertions enabled')
+    evidence=ROOT/'data/agentdesktops/acceptance'/('suite-'+uuid.uuid4().hex)
+    evidence.mkdir(parents=True)
+    report={'version':manifest['version'],'manifest_sha256':digest(source/'release-manifest.json'),
+            'windows_build':sys.getwindowsversion().build,'checks':{},'passed':False}
+    env={**os.environ,'AGENTDESKTOPS_TEST_VISIT_DESKTOPS':'0','PYTHONUTF8':'1'}
+    env.pop('PYTHONOPTIMIZE',None)
+    for case in ('package','smoke','accessibility','dialog_capture','boundary','recovery',
+                 'visibility','pointer','app_access','browser'):
+        if case=='package':
+            command=[sys.executable,'-m','agentdesktops.tests.live_package',str(source)]
+        else:
+            command=[str(source/'python/python.exe'),'-m','agentdesktops.tests.live_'+case]
+            if case in ('pointer','app_access'):
+                command.extend(['--runtime-root',str(source)])
+        with (evidence/(case+'.log')).open('wb') as log:
+            result=subprocess.run(command,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT,
+                                  creationflags=subprocess.CREATE_NO_WINDOW)
+        report['checks'][case]=result.returncode==0
+        print(case, 'passed' if result.returncode==0 else 'FAILED',flush=True)
+        (evidence/'report.json').write_text(json.dumps(report,indent=2))
+        if result.returncode:
+            raise RuntimeError('Live check failed. Inspect '+str(evidence/(case+'.log')))
+    if verify(source)!=manifest:
+        raise RuntimeError('Runtime changed during qualification')
+    report['passed']=True
+    (evidence/'report.json').write_text(json.dumps(report,indent=2))
+    print(evidence/'report.json')
+
+
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source',type=Path)
+    parser.add_argument('--suite',action='store_true')
+    options=parser.parse_args()
+    (suite if options.suite else main)(options.source)

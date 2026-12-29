@@ -5,16 +5,17 @@ from agentdesktops import native
 from agentdesktops.broker import Broker,ROOT
 
 
-def main():
-    broker=Broker(data_dir=ROOT/'data/agentdesktops/acceptance/runs'/uuid.uuid4().hex)
+def main(runtime=ROOT):
+    broker=Broker(root=runtime,data_dir=ROOT/'data/agentdesktops/acceptance/runs'/uuid.uuid4().hex)
     before=broker.desktops.inspect()['current'];foreground=native.USER.GetForegroundWindow();job=None
     try:
         activity='dialog-'+uuid.uuid4().hex
         broker.dispatch({'operation':'launch','activity':activity,'label':'Collaudo dialoghi e cattura',
-            'executable':str(ROOT/'bin/agentdesktops/dialog-probe64.exe'),'arguments':[]})
+            'executable':str(runtime/('runtime/guards' if (runtime/'release-layout.json').exists() else 'bin/agentdesktops')/'dialog-probe64.exe'),'arguments':[]})
         job=broker.jobs[activity];parent=job.selected
         def call(operation,**args):return broker.dispatch({'operation':operation,'activity':activity,'lease':job.lease,**args})
         state=call('observe',capture=False,include_text=True)
+        assert not any('Set Value' in e.get('actions',[]) for e in state['accessibility']['elements']), 'Dialog fixture has no editable fields'
         button=next(e for e in state['accessibility']['elements'] if e.get('name')=='Show owned dialog')
         call('secondary_action',element_index=button['index'],observation_id=state['observation_id'],action='Invoke')
         deadline=time.monotonic()+8

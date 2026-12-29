@@ -49,6 +49,17 @@ This installs versioned components under `%LOCALAPPDATA%\AgentDesktops`, with st
 .\Get-McpConfig.ps1
 ```
 
+Starting with runtime 0.4.1, choose the output that matches your local client. The 0.4.0 download supports the first command only.
+
+| Client settings | Command |
+| --- | --- |
+| JSON with an `mcpServers` object | `.\Get-McpConfig.ps1` |
+| [VS Code mcp.json](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) | `.\Get-McpConfig.ps1 -Format vscode` |
+| [Codex config.toml](https://developers.openai.com/codex/mcp/) | `.\Get-McpConfig.ps1 -Format toml` |
+| Client requesting just the server object | `.\Get-McpConfig.ps1 -Format server` |
+
+Merge the entry into your existing settings once. Skip it if the managed installer already registered the server. Use a Windows-side client process with access to the launcher. Paths in this output refer to the local machine. For clients without thread metadata, use a unique `activity` and keep the returned `lease` for subsequent calls. Reserve `work_key` for clients that forward `_meta.threadId`.
+
 This prints JSON with an absolute `command`, empty `args`, and `AGENTDESKTOPS_STATE_DIR` pointing to the installation's `state` directory. It does not start apps or edit settings. Import the `agent-desktops` server into your chosen client's MCP settings, preserving other servers. Most JSON clients use `mcpServers`; clients with TOML or another wrapper need the same command/args/env fields in their own format. Do not paste the wrapper blindly into another format. Follow your client's current MCP documentation and native trust prompts.
 
 The server starts lazily at the first MCP call, without a foreground management window. Keep a single installed broker/state directory for multiple clients; use a distinct activity and lease for each job. With a custom installation `--root`, pass that absolute root as `Get-McpConfig.ps1 -RuntimeDirectory <root>`. Do not override the generated state path: maintenance and recovery use the installation's state directory.

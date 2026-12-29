@@ -71,6 +71,8 @@ The scan indicator covers the exact skill directory, with version, date and fing
 
 ## Quick start
 
+The 0.4.1 source build adds [configuration exports for VS Code, Codex and other local MCP clients](INSTALL.md#2-activate-the-runtime-and-connect-your-mcp-client). The linked 0.4.0 release exports standard JSON only. Check the [compatibility limits](#compatibility) before deploying.
+
 The following managed installer and presentation plugin are optional **Codex-specific** conveniences. Other agents use the [portable MCP path](INSTALL.md#2-activate-the-runtime-and-connect-your-mcp-client).
 
 ### 1. Install the runtime

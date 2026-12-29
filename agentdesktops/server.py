@@ -291,30 +291,43 @@ def result_blocks(result):
     return {"content": content, "structuredContent": result}
 
 
+MCP_VERSIONS = ('2024-11-05', '2025-06-18', '2025-11-25')
+
+
 def rpc(request, dispatch):
     """The same MCP methods over both supported local transports."""
     request_id = request.get('id') if isinstance(request, dict) else None
     try:
-        if not isinstance(request, dict):
+        if not isinstance(request, dict) or request.get('jsonrpc') != '2.0' or not isinstance(request.get('method'), str):
             raise ValueError('Expected JSON-RPC object')
         method = request.get('method')
+        params = request.get('params', {})
+        if not isinstance(params, dict):
+            raise TypeError('Expected an object for params')
         if method == 'initialize':
-            result = {'protocolVersion': '2024-11-05', 'capabilities': {'tools': {}},
-                      'serverInfo': {'name': 'AgentDesktops', 'version': '0.4.0'}, 'instructions': TOOL['description']}
+            requested = params.get('protocolVersion', MCP_VERSIONS[0])
+            result = {'protocolVersion': requested if requested in MCP_VERSIONS else MCP_VERSIONS[-1],
+                      'capabilities': {'tools': {}},
+                      'serverInfo': {'name': 'AgentDesktops', 'version': '0.4.1'}, 'instructions': TOOL['description']}
         elif method == 'ping':
             result = {}
         elif method == 'tools/list':
             result = {'tools': [TOOL]}
         elif method == 'tools/call':
-            params = request.get('params', {})
             if params.get('name') != TOOL['name']:
-                raise ValueError('Unknown tool')
-            arguments = dict(params.get('arguments', {}))
+                raise TypeError('Unknown tool')
+            supplied = params.get('arguments', {})
+            if not isinstance(supplied, dict) or supplied.keys() - TOOL['inputSchema']['properties'].keys():
+                raise TypeError('Expected only documented agent_desktop arguments')
+            arguments = supplied.copy()
             if 'work_key' in arguments:
-                arguments['_session'] = {'threadId': params.get('_meta', {}).get('threadId'),
+                meta = params.get('_meta')
+                if not isinstance(meta, dict) or not meta.get('threadId'):
+                    raise TypeError('work_key requires threadId metadata. Use activity and lease with other clients.')
+                arguments['_session'] = {'threadId': meta['threadId'],
                                          'workKey': arguments.pop('work_key')}
             if arguments.get('operation') not in TOOL['inputSchema']['properties']['operation']['enum']:
-                raise ValueError('Unknown desktop operation')
+                raise TypeError('Unknown desktop operation')
             try:
                 result = result_blocks(dispatch(arguments))
             except Exception as error:
@@ -330,6 +343,8 @@ def rpc(request, dispatch):
         else:
             return {'jsonrpc': '2.0', 'id': request_id, 'error': {'code': -32601, 'message': 'Method not found'}}
         return {'jsonrpc': '2.0', 'id': request_id, 'result': result}
+    except TypeError as error:
+        return {'jsonrpc': '2.0', 'id': request_id, 'error': {'code': -32602, 'message': str(error)}}
     except Exception as error:
         return {'jsonrpc': '2.0', 'id': request_id, 'error': {'code': -32600, 'message': str(error)}}
 
@@ -350,6 +365,8 @@ def mcp():
             request=json.loads(line)
             if isinstance(request,dict) and 'id' not in request:continue
             response=rpc(request,call)
+        except json.JSONDecodeError:
+            response={'jsonrpc':'2.0','id':None,'error':{'code':-32700,'message':'Parse error'}}
         except Exception as error:
             response={'jsonrpc':'2.0','id':None,'error':{'code':-32600,'message':str(error)}}
         print(json.dumps(response,ensure_ascii=False),flush=True)

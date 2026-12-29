@@ -5,6 +5,31 @@ from agentdesktops import native
 
 
 class WindowInventoryTests(unittest.TestCase):
+    def test_transient_desktop_lookup_requires_matching_guid(self):
+        desktops = native.Desktops.__new__(native.Desktops)
+        desktops.dll = Mock()
+        identity = '351d501f-42ca-4b3b-b44b-af45131169dc'
+        desktops.dll.GetDesktopNumberById.side_effect = [-1, 2, 3]
+        desktops.dll.GetDesktopIdByNumber.side_effect = ['other', identity]
+        with patch('agentdesktops.native.time.sleep'):
+            self.assertEqual(desktops.number(identity), 3)
+        desktops.dll.GetDesktopNumberById.side_effect = None
+        desktops.dll.GetDesktopNumberById.return_value = 2
+        desktops.dll.GetDesktopIdByNumber.side_effect = None
+        desktops.dll.GetDesktopIdByNumber.return_value = 'other'
+        with patch('agentdesktops.native.time.sleep'), self.assertRaises(RuntimeError):
+            desktops.remove_if_empty(identity)
+        desktops.dll.RemoveDesktop.assert_not_called()
+
+    def test_renumbering_during_inventory_cancels_removal(self):
+        desktops = native.Desktops.__new__(native.Desktops)
+        desktops.dll = Mock()
+        desktops.dll.GetCurrentDesktopNumber.return_value = 0
+        desktops.number = Mock(side_effect=[1, 2])
+        with patch('agentdesktops.native.windows',return_value=[]):
+            self.assertFalse(desktops.remove_if_empty('owned'))
+        desktops.dll.RemoveDesktop.assert_not_called()
+
     def test_default_desktop_adapter_rejects_programmatic_switches(self):
         desktops = native.Desktops.__new__(native.Desktops)
         desktops.allow_navigation, desktops.navigation_calls = False, 0
